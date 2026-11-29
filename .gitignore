@@ -22,10 +22,6 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# Database local file
-prisma/*.db
-prisma/*.db-journal
-
 # OS files
 .DS_Store
 Thumbs.db
