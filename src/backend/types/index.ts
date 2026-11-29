@@ -6,11 +6,15 @@
 export type Role = "REQUESTER" | "AREA_OWNER" | "SAFETY_OFFICER" | "ADMIN";
 
 export type PermitType =
+  | "GENERAL_WORK"
   | "HOT_WORK"
   | "CONFINED_SPACE"
+  | "ELECTRICAL_WORK"
+  | "WORK_AT_HEIGHT"
+  | "EXCAVATION"
   | "WORKING_AT_HEIGHT"
   | "ELECTRICAL_LOTO"
-  | "EXCAVATION";
+  | string;
 
 export type PermitStatus =
   | "DRAFT"

@@ -20,6 +20,72 @@ async function main() {
   await prisma.area.deleteMany();
   await prisma.plant.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.permitType.deleteMany();
+
+  // 1b. Seed 6 Official Permit Types into DB
+  console.log("📑 Seeding 6 Official Permit Types into Database...");
+  await Promise.all([
+    prisma.permitType.create({
+      data: {
+        code: "GENERAL_WORK",
+        name: "General Work",
+        description: "Standard site maintenance, minor inspections, and non-hazardous mechanical servicing",
+        icon: "FileText",
+        color: "slate",
+        sortOrder: 1,
+      },
+    }),
+    prisma.permitType.create({
+      data: {
+        code: "HOT_WORK",
+        name: "Hot Work",
+        description: "Open flame cutting, arc welding, brazing, grinding, or ignition source operations",
+        icon: "Flame",
+        color: "orange",
+        sortOrder: 2,
+      },
+    }),
+    prisma.permitType.create({
+      data: {
+        code: "CONFINED_SPACE",
+        name: "Confined Space",
+        description: "Enclosed or partially enclosed vessels, tanks, pits, ducts with restricted egress",
+        icon: "Box",
+        color: "purple",
+        sortOrder: 3,
+      },
+    }),
+    prisma.permitType.create({
+      data: {
+        code: "ELECTRICAL_WORK",
+        name: "Electrical Work",
+        description: "High voltage maintenance, busbar testing, MCC rack-out, and energy isolation (LOTO)",
+        icon: "Zap",
+        color: "amber",
+        sortOrder: 4,
+      },
+    }),
+    prisma.permitType.create({
+      data: {
+        code: "WORK_AT_HEIGHT",
+        name: "Work at Height",
+        description: "Elevated tasks above 1.8m requiring MEWPs, scaffolding, ladders, or fall arrest harnesses",
+        icon: "ArrowUpRight",
+        color: "sky",
+        sortOrder: 5,
+      },
+    }),
+    prisma.permitType.create({
+      data: {
+        code: "EXCAVATION",
+        name: "Excavation",
+        description: "Trenching, earthworks, underground service clearance, shoring, and soil stability",
+        icon: "Shovel",
+        color: "emerald",
+        sortOrder: 6,
+      },
+    }),
+  ]);
 
   // Common secure hashed password for demo users
   const hashedPassword = await bcrypt.hash("Opmaint@123", 10);
@@ -210,7 +276,7 @@ async function main() {
       status: "DRAFT",
       requesterId: requester.id,
       contractorName: "Delta Industrial Welders",
-      workDescription: "Welding support bracket onto main steam pipe rack",
+      workDescription: "Steam Pipe Support Bracket Welding",
       plantId: plantAlpha.id,
       areaId: areaBoiler.id,
       equipmentId: eqBoiler.id,
@@ -258,7 +324,7 @@ async function main() {
       status: "PENDING_APPROVAL",
       requesterId: requester.id,
       contractorName: "EcoClean Industrial Services",
-      workDescription: "Deep internal sludge extraction and wall thickness ultrasonic inspection",
+      workDescription: "Sludge Digester Tank Inspection",
       plantId: plantAlpha.id,
       areaId: areaETP.id,
       equipmentId: eqTank.id,
@@ -317,11 +383,11 @@ async function main() {
     data: {
       id: "p3",
       permitNumber: "PTW-2026-0003",
-      type: "WORKING_AT_HEIGHT",
+      type: "WORK_AT_HEIGHT",
       status: "APPROVED",
       requesterId: requester.id,
       contractorName: "Apex Rigging & Heights",
-      workDescription: "High-bay optical sensor replacement on conveyor track",
+      workDescription: "Conveyor Optical Sensor Replacement",
       plantId: plantBeta.id,
       areaId: areaAssembly.id,
       equipmentId: eqConveyor.id,
@@ -364,7 +430,7 @@ async function main() {
       status: "ACTIVE",
       requesterId: requester.id,
       contractorName: "Delta Industrial Welders",
-      workDescription: "Oxy-acetylene cutting of damaged safety guard rail",
+      workDescription: "Robotic Cell Guard Rail Cutting",
       plantId: plantBeta.id,
       areaId: areaAssembly.id,
       equipmentId: eqRobot.id,
@@ -408,11 +474,11 @@ async function main() {
     data: {
       id: "p5",
       permitNumber: "PTW-2026-0005",
-      type: "ELECTRICAL_LOTO",
+      type: "ELECTRICAL_WORK",
       status: "ACTIVE",
       requesterId: requester.id,
       contractorName: "PowerGrid Industrial Services",
-      workDescription: "11kV Busbar primary insulation bushing replacement",
+      workDescription: "11kV Transformer Busbar Replacement",
       plantId: plantBeta.id,
       areaId: areaSubstation.id,
       equipmentId: eqTransformer.id,
@@ -461,7 +527,7 @@ async function main() {
       status: "SUSPENDED",
       requesterId: requester.id,
       contractorName: "VapourSafe Tech",
-      workDescription: "Solvent line inspection inside containment trench",
+      workDescription: "Solvent Trench Containment Inspection",
       plantId: plantAlpha.id,
       areaId: areaChemical.id,
       equipmentId: eqPump.id,
@@ -513,7 +579,7 @@ async function main() {
       status: "CLOSED",
       requesterId: requester.id,
       contractorName: "Delta Industrial Welders",
-      workDescription: "Grinding of weld seams on structural floor beams",
+      workDescription: "Floor Beam Weld Seam Grinding",
       plantId: plantAlpha.id,
       areaId: areaBoiler.id,
       equipmentId: eqBoiler.id,
@@ -552,11 +618,11 @@ async function main() {
     data: {
       id: "p8",
       permitNumber: "PTW-2026-0008",
-      type: "ELECTRICAL_LOTO",
+      type: "ELECTRICAL_WORK",
       status: "CLOSED_VERIFIED",
       requesterId: requester.id,
       contractorName: "PowerGrid Industrial Services",
-      workDescription: "Auxiliary motor winding insulation resistance test",
+      workDescription: "Pump Motor Insulation Resistance Test",
       plantId: plantAlpha.id,
       areaId: areaChemical.id,
       equipmentId: eqPump.id,
@@ -594,11 +660,11 @@ async function main() {
     data: {
       id: "p9",
       permitNumber: "PTW-2026-0009",
-      type: "WORKING_AT_HEIGHT",
+      type: "WORK_AT_HEIGHT",
       status: "REJECTED",
       requesterId: requester.id,
       contractorName: "Apex Rigging & Heights",
-      workDescription: "Exhaust duct louvre flap lubrication at 12m height",
+      workDescription: "Exhaust Duct Louvre Lubrication",
       plantId: plantAlpha.id,
       areaId: areaBoiler.id,
       equipmentId: eqBoiler.id,
@@ -634,7 +700,7 @@ async function main() {
       status: "EXPIRED",
       requesterId: requester.id,
       contractorName: "Delta Industrial Welders",
-      workDescription: "Tack welding temporary pipe alignment clamps",
+      workDescription: "Robotic Cell Alignment Clamp Welding",
       plantId: plantBeta.id,
       areaId: areaAssembly.id,
       equipmentId: eqRobot.id,

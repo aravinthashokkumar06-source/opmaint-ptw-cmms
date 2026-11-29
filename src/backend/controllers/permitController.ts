@@ -25,6 +25,8 @@ export class PermitController {
       const status = searchParams.get("status");
       const type = searchParams.get("type");
       const areaId = searchParams.get("areaId");
+      const plantId = searchParams.get("plantId");
+      const search = searchParams.get("search");
       const expiringSoon = searchParams.get("expiringSoon") === "true";
       const myApprovalsPending = searchParams.get("myApprovalsPending") === "true" || searchParams.get("myApprovalsOnly") === "true";
 
@@ -61,9 +63,21 @@ export class PermitController {
       // 2. Build where filter
       const where: any = {};
 
+      if (plantId && plantId !== "ALL") where.plantId = plantId;
       if (status && status !== "ALL") where.status = status;
       if (type && type !== "ALL") where.type = type;
       if (areaId && areaId !== "ALL") where.areaId = areaId;
+
+      if (search && search.trim()) {
+        const q = search.trim();
+        where.OR = [
+          { permitNumber: { contains: q } },
+          { workDescription: { contains: q } },
+          { contractorName: { contains: q } },
+          { equipment: { name: { contains: q } } },
+          { equipment: { tag: { contains: q } } },
+        ];
+      }
 
       if (expiringSoon) {
         const twoHoursFromNow = new Date(now.getTime() + 2 * 3600 * 1000);
@@ -99,15 +113,23 @@ export class PermitController {
         orderBy: { createdAt: "desc" },
       });
 
-      // 3. Aggregate high-level plant stats
-      const totalCount = await prisma.permit.count();
-      const activeCount = await prisma.permit.count({ where: { status: "ACTIVE" } });
-      const pendingCount = await prisma.permit.count({ where: { status: "PENDING_APPROVAL" } });
+      // 3. Aggregate high-level plant stats (scoped to selected plant if specified)
+      const statsPlantFilter = plantId && plantId !== "ALL" ? { plantId } : {};
+      const totalCount = await prisma.permit.count({ where: statsPlantFilter });
+      const activeCount = await prisma.permit.count({ where: { ...statsPlantFilter, status: "ACTIVE" } });
+      const pendingCount = await prisma.permit.count({ where: { ...statsPlantFilter, status: "PENDING_APPROVAL" } });
       const twoHoursFromNow = new Date(now.getTime() + 2 * 3600 * 1000);
       const expiringSoonCount = await prisma.permit.count({
         where: {
+          ...statsPlantFilter,
           status: "ACTIVE",
           plannedEndTime: { gte: now, lte: twoHoursFromNow },
+        },
+      });
+      const expiredCount = await prisma.permit.count({
+        where: {
+          ...statsPlantFilter,
+          status: "EXPIRED",
         },
       });
 
@@ -117,6 +139,7 @@ export class PermitController {
           total: totalCount,
           active: activeCount,
           pending: pendingCount,
+          expired: expiredCount,
           expiringSoon: expiringSoonCount,
         },
         currentUser,
@@ -358,6 +381,8 @@ export class PermitController {
         return NextResponse.json({ error: "Action is required." }, { status: 400 });
       }
 
+      const normalizedAction = ((action as string) === "VERIFY" ? "VERIFY_CLOSURE" : action) as StateTransitionAction;
+
       const permit = await prisma.permit.findUnique({
         where: { id },
         include: {
@@ -392,7 +417,7 @@ export class PermitController {
             comments: a.comments,
           })),
         },
-        action,
+        normalizedAction as any,
         currentUser,
         {
           rejectionReason,
@@ -411,18 +436,18 @@ export class PermitController {
       const now = new Date();
 
       const updateData: any = { status: nextStatus };
-      if (action === "ACTIVATE") updateData.actualStartTime = now;
-      if (action === "CLOSE") {
+      if (normalizedAction === "ACTIVATE") updateData.actualStartTime = now;
+      if (normalizedAction === "CLOSE") {
         updateData.actualEndTime = now;
         if (closureNotes) updateData.closureNotes = closureNotes;
       }
-      if (action === "VERIFY_CLOSURE" && verificationNotes) {
+      if (normalizedAction === "VERIFY_CLOSURE" && verificationNotes) {
         updateData.verificationNotes = verificationNotes;
       }
-      if (action === "REJECT" && rejectionReason) {
+      if (normalizedAction === "REJECT" && rejectionReason) {
         updateData.rejectionReason = rejectionReason;
       }
-      if (action === "SUSPEND" && suspensionReason) {
+      if (normalizedAction === "SUSPEND" && suspensionReason) {
         updateData.suspensionReason = suspensionReason;
       }
       if (signatureData) {
@@ -459,7 +484,7 @@ export class PermitController {
         await tx.permitAuditLog.create({
           data: {
             permitId: permit.id,
-            action,
+            action: normalizedAction,
             performedById: currentUser.id,
             fromStatus: permit.status,
             toStatus: nextStatus,
@@ -474,10 +499,26 @@ export class PermitController {
         });
       });
 
+      const updatedPermit = await prisma.permit.findUnique({
+        where: { id: permit.id },
+        include: {
+          plant: true,
+          area: true,
+          equipment: true,
+          requester: true,
+          approvals: { include: { approver: true } },
+          auditLogs: {
+            include: { performedBy: true },
+            orderBy: { timestamp: "desc" },
+          },
+        },
+      });
+
       return NextResponse.json({
         success: true,
         message: `Permit transitioned to ${nextStatus}`,
         nextStatus,
+        permit: updatedPermit,
       });
     } catch (error: any) {
       console.error("PermitController.transitionPermit error:", error);
@@ -621,6 +662,7 @@ export class PermitController {
       return NextResponse.json({
         permitNumber: permit.permitNumber,
         url: verificationUrl,
+        qrCode: qrDataUrl,
         qrDataUrl,
       });
     } catch (error: any) {

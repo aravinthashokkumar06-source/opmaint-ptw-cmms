@@ -154,7 +154,7 @@ export const TypeSpecificFields: React.FC<TypeSpecificFieldsProps> = ({
               <label className="block font-semibold text-slate-700 mb-1">Vessel / Tank / Space Tag ID</label>
               <input
                 type="text"
-                placeholder="e.g. TNK-ETP-INT-01 or Boile Drum #2"
+                placeholder="e.g. TNK-ETP-INT-01 or Boiler Drum #2"
                 value={data.spaceId || ''}
                 onChange={(e) => onChange('spaceId', e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
@@ -261,6 +261,7 @@ export const TypeSpecificFields: React.FC<TypeSpecificFieldsProps> = ({
         </div>
       );
 
+    case 'ELECTRICAL_WORK':
     case 'ELECTRICAL_LOTO':
       return (
         <div className="space-y-4 p-5 rounded-2xl bg-amber-50/50 border border-amber-200">
@@ -322,6 +323,91 @@ export const TypeSpecificFields: React.FC<TypeSpecificFieldsProps> = ({
               <label htmlFor="zeroEnergyVerified" className="font-semibold text-slate-800">
                 Zero Energy State Verified via Calibrated Multimeter (Live-Dead-Live Test Done)
               </label>
+            </div>
+          </div>
+        </div>
+      );
+
+    case 'EXCAVATION':
+      return (
+        <div className="space-y-4 p-5 rounded-2xl bg-teal-50/50 border border-teal-200">
+          <div className="flex items-center gap-2 text-teal-900 font-bold text-sm border-b border-teal-200/80 pb-2">
+            <ShieldCheck className="w-4 h-4 text-teal-600" />
+            <span>Excavation & Trenching Safety Controls</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Estimated Trench Depth (Meters)</label>
+              <input
+                type="number"
+                step="0.5"
+                placeholder="e.g. 2.0"
+                value={data.trenchDepth || 1.8}
+                onChange={(e) => onChange('trenchDepth', Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+              />
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Cave-in Protection Method</label>
+              <select
+                value={data.caveInProtection || 'shoring'}
+                onChange={(e) => onChange('caveInProtection', e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+              >
+                <option value="shoring">Hydraulic Aluminum Shoring / Trench Box</option>
+                <option value="sloping">Benched / Sloped Sides (1.5:1 Ratio)</option>
+                <option value="shielding">Steel Trench Shielding</option>
+              </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block font-semibold text-slate-700 mb-1">Underground Utility Clearance Verification</label>
+              <input
+                type="text"
+                placeholder="e.g. Cable avoidance tool (CAT & Genny) scanned; pipe drawings verified with civil team"
+                value={data.utilityClearance || ''}
+                onChange={(e) => onChange('utilityClearance', e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+              />
+            </div>
+          </div>
+        </div>
+      );
+
+    case 'GENERAL_WORK':
+      return (
+        <div className="space-y-4 p-5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div className="flex items-center gap-2 text-slate-900 font-bold text-sm border-b border-slate-200 pb-2">
+            <ShieldCheck className="w-4 h-4 text-slate-600" />
+            <span>General Work Safety Checklist</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Maintenance Discipline</label>
+              <select
+                value={data.discipline || 'mechanical'}
+                onChange={(e) => onChange('discipline', e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+              >
+                <option value="mechanical">Mechanical Servicing & Lubrication</option>
+                <option value="piping">Piping & Valve Replacement</option>
+                <option value="instrumentation">Instrumentation & Sensor Calibration</option>
+                <option value="civil">Civil & Structural Inspection</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Hand & Power Tools Condition</label>
+              <input
+                type="text"
+                placeholder="e.g. PAT tested power tools, insulated handles inspected"
+                value={data.toolsInspected || 'Inspected and certified for use'}
+                onChange={(e) => onChange('toolsInspected', e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+              />
             </div>
           </div>
         </div>

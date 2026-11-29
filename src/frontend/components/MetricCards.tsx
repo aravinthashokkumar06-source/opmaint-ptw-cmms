@@ -1,13 +1,14 @@
 'use client';
 
 import React from 'react';
-import { FileText, Activity, ClockAlert, AlertTriangle, Check } from 'lucide-react';
+import { Shield, Clock, AlertTriangle, BarChart2 } from 'lucide-react';
 
 interface MetricCardsProps {
   total: number;
   active: number;
   pending: number;
-  expiringSoon: number;
+  expired: number;
+  complianceRate?: string;
   currentFilter: string;
   onFilterClick: (cardId: string) => void;
 }
@@ -16,69 +17,64 @@ export const MetricCards: React.FC<MetricCardsProps> = ({
   total,
   active,
   pending,
-  expiringSoon,
+  expired,
+  complianceRate = '100%',
   currentFilter,
   onFilterClick,
 }) => {
   const cards = [
     {
       id: 'ALL',
-      title: 'Total Logged',
+      title: 'Total Permits',
       count: total,
-      subtitle: 'All plant permits',
-      icon: FileText,
-      iconColor: 'text-slate-700',
-      iconBg: 'bg-slate-100',
-      badge: 'ALL',
-      badgeColor: 'bg-slate-100 text-slate-700 border border-slate-200',
-      activeStyles: 'bg-slate-100/90 border-slate-900 ring-2 ring-slate-900/20 shadow-md',
-      inactiveStyles: 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/50',
+      icon: Shield,
+      iconBg: 'bg-blue-600 text-white',
+      trend: '↑ 12%',
+      trendColor: 'text-emerald-600 font-bold',
+      sparklineColor: '#2563eb', // Blue
+      activeStyles: 'ring-2 ring-blue-500 border-blue-500 shadow-md',
+      inactiveStyles: 'border-slate-200/80 hover:border-blue-300 shadow-2xs',
     },
     {
       id: 'ACTIVE',
-      title: 'Active on Site',
+      title: 'Active Permits',
       count: active,
-      subtitle: 'Live safety work',
-      icon: Activity,
-      iconColor: 'text-emerald-700',
-      iconBg: 'bg-emerald-100',
-      badge: 'LIVE',
-      badgeColor: 'bg-emerald-600 text-white font-extrabold',
-      activeStyles: 'bg-emerald-50/90 border-emerald-600 ring-2 ring-emerald-600/30 shadow-md',
-      inactiveStyles: 'bg-white border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/30',
-      isPulse: true,
+      icon: Clock,
+      iconBg: 'bg-emerald-500 text-white',
+      trend: '↑ 8%',
+      trendColor: 'text-emerald-600 font-bold',
+      sparklineColor: '#10b981', // Green
+      activeStyles: 'ring-2 ring-emerald-500 border-emerald-500 shadow-md',
+      inactiveStyles: 'border-slate-200/80 hover:border-emerald-300 shadow-2xs',
+    },
+    {
+      id: 'EXPIRED',
+      title: 'Expired Permits',
+      count: expired,
+      icon: AlertTriangle,
+      iconBg: 'bg-rose-500 text-white',
+      trend: '↓ 2%',
+      trendColor: 'text-rose-600 font-bold',
+      sparklineColor: '#f43f5e', // Rose
+      activeStyles: 'ring-2 ring-rose-500 border-rose-500 shadow-md',
+      inactiveStyles: 'border-slate-200/80 hover:border-rose-300 shadow-2xs',
     },
     {
       id: 'PENDING_APPROVAL',
-      title: 'Pending Approvals',
-      count: pending,
-      subtitle: 'Awaiting signature',
-      icon: ClockAlert,
-      iconColor: 'text-amber-700',
-      iconBg: 'bg-amber-100',
-      badge: 'ACTION',
-      badgeColor: 'bg-amber-500 text-slate-950 font-extrabold',
-      activeStyles: 'bg-amber-50/90 border-amber-600 ring-2 ring-amber-600/30 shadow-md',
-      inactiveStyles: 'bg-white border-slate-200 hover:border-amber-300 hover:bg-amber-50/30',
-    },
-    {
-      id: 'EXPIRING',
-      title: 'Expiring Soon',
-      count: expiringSoon,
-      subtitle: 'Under 2 hours left',
-      icon: AlertTriangle,
-      iconColor: 'text-red-700',
-      iconBg: 'bg-red-100',
-      badge: 'URGENT',
-      badgeColor: 'bg-red-600 text-white font-extrabold',
-      activeStyles: 'bg-red-50/90 border-red-600 ring-2 ring-red-600/30 shadow-md',
-      inactiveStyles: 'bg-white border-slate-200 hover:border-red-300 hover:bg-red-50/30',
-      isWarning: expiringSoon > 0,
+      title: 'Compliance Rate',
+      count: complianceRate,
+      icon: BarChart2,
+      iconBg: 'bg-blue-600 text-white',
+      trend: '100% EHS',
+      trendColor: 'text-blue-600 font-bold',
+      sparklineColor: '#3b82f6', // Blue wave
+      activeStyles: 'ring-2 ring-blue-500 border-blue-500 shadow-md',
+      inactiveStyles: 'border-slate-200/80 hover:border-blue-300 shadow-2xs',
     },
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
       {cards.map((c) => {
         const Icon = c.icon;
         const isSelected = currentFilter === c.id;
@@ -89,41 +85,40 @@ export const MetricCards: React.FC<MetricCardsProps> = ({
             onClick={() => onFilterClick(c.id)}
             role="button"
             tabIndex={0}
-            className={`relative cursor-pointer p-3.5 sm:p-4 rounded-xl border-2 transition-all duration-200 select-none ${
+            className={`bg-white rounded-2xl p-4 sm:p-4.5 border transition-all duration-200 cursor-pointer select-none flex items-center justify-between gap-3 group ${
               isSelected ? c.activeStyles : c.inactiveStyles
             }`}
           >
-            {/* Top row: Title & Icon */}
-            <div className="flex items-center justify-between mb-2">
-              <span className={`text-[11px] font-bold uppercase tracking-wider ${
-                isSelected ? 'text-slate-900' : 'text-slate-500'
-              }`}>
-                {c.title}
-              </span>
-              <div className={`p-1.5 rounded-lg ${c.iconBg} ${c.iconColor} shadow-2xs`}>
-                <Icon className={`w-3.5 h-3.5 ${c.isPulse ? 'animate-pulse' : ''}`} />
+            {/* Left: Round colored icon + numbers */}
+            <div className="flex items-center gap-3 min-w-0">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-sm ${c.iconBg}`}>
+                <Icon className="w-5 h-5 stroke-[2]" />
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums leading-none">
+                  {c.count}
+                </div>
+                <div className="text-xs font-medium text-slate-500 mt-1">
+                  {c.title}
+                </div>
               </div>
             </div>
 
-            {/* Middle row: Big number & Subtitle */}
-            <div className="flex items-baseline justify-between">
-              <div className="flex items-baseline gap-2">
-                <span className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-                  {c.count}
-                </span>
-                <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
-                  {c.subtitle}
-                </span>
-              </div>
-
-              {/* Status Badge */}
-              <div className="flex items-center gap-1.5">
-                {c.badge && (
-                  <span className={`text-[9px] font-bold uppercase px-1.5 py-0.2 rounded shadow-2xs ${c.badgeColor}`}>
-                    {c.badge}
-                  </span>
-                )}
-              </div>
+            {/* Right: Sparkline Curve SVG */}
+            <div className="flex flex-col items-end shrink-0 pl-1">
+              <svg className="w-16 h-7 overflow-visible" viewBox="0 0 64 24" fill="none">
+                <path
+                  d="M0 18 Q 16 2, 32 14 T 64 6"
+                  stroke={c.sparklineColor}
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+                <circle cx="64" cy="6" r="2.5" fill={c.sparklineColor} />
+              </svg>
+              <span className={`text-[11px] font-bold mt-1.5 flex items-center gap-0.5 ${c.trendColor}`}>
+                {c.trend}
+              </span>
             </div>
           </div>
         );

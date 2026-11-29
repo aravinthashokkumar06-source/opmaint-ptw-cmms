@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/frontend/context/AuthContext';
+import { TopHeader } from '@/frontend/components/TopHeader';
 import { CountdownTimer } from '@/frontend/components/CountdownTimer';
 import { SignaturePadModal } from '@/frontend/components/SignaturePadModal';
 import { 
@@ -38,7 +39,8 @@ import {
   History,
   FileText,
   UserCheck,
-  Calendar
+  Calendar,
+  ShieldCheck
 } from 'lucide-react';
 
 export default function PermitDetailPage() {
@@ -109,7 +111,7 @@ export default function PermitDetailPage() {
         throw new Error(data.error || `Failed to perform action: ${action}`);
       }
 
-      setActionSuccess(`Successfully updated permit status to ${data.permit.status}!`);
+      setActionSuccess(`Successfully updated permit status to ${data.permit?.status || data.nextStatus || 'next stage'}!`);
       await fetchPermit();
     } catch (err: any) {
       setActionError(err.message || 'Error executing transition.');
@@ -157,30 +159,36 @@ export default function PermitDetailPage() {
 
   if (loading) {
     return (
-      <main className="w-full px-6 lg:px-10 py-16 text-center">
-        <div className="inline-block w-9 h-9 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm font-bold text-slate-800">Loading permit details and immutable audit history...</p>
-      </main>
+      <div className="flex-1 flex flex-col min-w-0 bg-[#f4f7fc]/80 min-h-screen">
+        <TopHeader pageTitle="Loading Permit..." />
+        <main className="w-full px-6 lg:px-10 py-20 text-center">
+          <div className="inline-block w-9 h-9 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-4" />
+          <p className="text-sm font-bold text-slate-800">Loading permit details and immutable audit history...</p>
+        </main>
+      </div>
     );
   }
 
   if (!permit) {
     return (
-      <main className="w-full px-6 lg:px-10 py-16 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4 border border-red-200">
-          <ShieldAlert className="w-7 h-7" />
-        </div>
-        <h3 className="text-lg font-bold text-slate-900 mb-2">Permit Not Found</h3>
-        <p className="text-xs text-slate-500 max-w-sm mx-auto mb-5">
-          {actionError || 'The requested permit ID could not be located in the plant safety registry.'}
-        </p>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold"
-        >
-          Return to Dashboard
-        </Link>
-      </main>
+      <div className="flex-1 flex flex-col min-w-0 bg-[#f4f7fc]/80 min-h-screen">
+        <TopHeader pageTitle="Permit Not Found" />
+        <main className="w-full px-6 lg:px-10 py-20 text-center">
+          <div className="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-4 border border-red-200">
+            <ShieldAlert className="w-7 h-7" />
+          </div>
+          <h3 className="text-lg font-bold text-slate-900 mb-2">Permit Not Found</h3>
+          <p className="text-xs text-slate-500 max-w-sm mx-auto mb-5">
+            {actionError || 'The requested permit ID could not be located in the plant safety registry.'}
+          </p>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20"
+          >
+            Return to Dashboard
+          </Link>
+        </main>
+      </div>
     );
   }
 
@@ -191,16 +199,22 @@ export default function PermitDetailPage() {
         return { label: 'Hot Work', icon: Flame, style: 'bg-orange-50 text-orange-700 border-orange-200' };
       case 'CONFINED_SPACE':
         return { label: 'Confined Space', icon: Box, style: 'bg-purple-50 text-purple-700 border-purple-200' };
+      case 'WORK_AT_HEIGHT':
       case 'WORKING_AT_HEIGHT':
-        return { label: 'Height Work', icon: ArrowUpRight, style: 'bg-sky-50 text-sky-700 border-sky-200' };
+        return { label: 'Work at Height', icon: ArrowUpRight, style: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      case 'ELECTRICAL_WORK':
       case 'ELECTRICAL_LOTO':
-        return { label: 'Electrical LOTO', icon: Zap, style: 'bg-amber-50 text-amber-700 border-amber-200' };
+        return { label: 'Electrical Work', icon: Zap, style: 'bg-amber-50 text-amber-700 border-amber-200' };
+      case 'EXCAVATION':
+        return { label: 'Excavation', icon: HardHat, style: 'bg-teal-50 text-teal-700 border-teal-200' };
+      case 'GENERAL_WORK':
+        return { label: 'General Work', icon: FileText, style: 'bg-slate-100 text-slate-700 border-slate-200' };
       case 'CHEMICAL_HANDLING':
         return { label: 'Chemical Handling', icon: FlaskConical, style: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
       case 'COLD_WORK':
         return { label: 'Cold Work', icon: Snowflake, style: 'bg-cyan-50 text-cyan-700 border-cyan-200' };
       default:
-        return { label: type, icon: ShieldAlert, style: 'bg-slate-50 text-slate-700 border-slate-200' };
+        return { label: type.replace(/_/g, ' '), icon: ShieldAlert, style: 'bg-slate-50 text-slate-700 border-slate-200' };
     }
   };
 
@@ -269,61 +283,91 @@ export default function PermitDetailPage() {
     (isRequester || isAreaOwner || isSafetyOfficer) &&
     permit.status === 'ACTIVE';
 
+  const canResume =
+    isSafetyOfficer &&
+    permit.status === 'SUSPENDED';
+
+  const canVerify =
+    isSafetyOfficer &&
+    permit.status === 'CLOSED';
+
   return (
-    <main className="w-full px-4 sm:px-6 lg:px-8 xl:px-10 py-6 space-y-6">
-      {/* Top Bar Navigation */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 mb-2 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Safety Dashboard</span>
-          </Link>
-          <div className="flex items-center gap-3 flex-wrap">
-            <span className="font-mono text-sm font-black px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 flex items-center gap-1.5">
-              <span>{permit.permitNumber}</span>
-              <button
-                onClick={copyPermitNumber}
-                title="Copy Permit Number"
-                className="text-slate-400 hover:text-slate-700"
-              >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-              </button>
-            </span>
+    <div className="flex-1 flex flex-col min-w-0 bg-[#f4f7fc]/80 min-h-screen">
+      <TopHeader pageTitle={`Permit ${permit.permitNumber}`} />
 
-            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border ${typeMeta.style}`}>
-              <TypeIcon className="w-4 h-4" />
-              <span>{typeMeta.label}</span>
-            </span>
-
-            <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs border ${statusMeta.style}`}>
-              <span className={`w-2 h-2 rounded-full ${statusMeta.dot}`} />
-              <span>{statusMeta.label}</span>
-            </span>
-
-            {permit.status === 'ACTIVE' && (
-              <CountdownTimer plannedEnd={permit.plannedEndTime} status={permit.status} />
-            )}
+      <main className="w-full max-w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {/* Top Bar Banner Header */}
+        <div className="relative bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          {/* Subtle industrial construction silhouette in background */}
+          <div className="absolute right-0 top-0 bottom-0 w-80 opacity-10 pointer-events-none select-none overflow-hidden hidden md:block">
+            <svg viewBox="0 0 300 120" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full object-cover text-slate-900">
+              <path d="M20 110 L60 20 L100 110 Z" stroke="currentColor" strokeWidth="2" />
+              <path d="M60 20 L240 20 L280 40" stroke="currentColor" strokeWidth="2" />
+              <line x1="160" y1="20" x2="160" y2="80" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
+            </svg>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-1.5">
-            {permit.title || permit.workDescription}
-          </h1>
-        </div>
 
-        {/* Global Action Tools */}
-        <div className="flex items-center gap-2.5 self-start sm:self-auto flex-wrap">
-          <button
-            type="button"
-            onClick={() => setIsQrModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-bold shadow-2xs transition-all hover:scale-[1.02]"
-          >
-            <QrCode className="w-4 h-4 text-amber-500" />
-            <span>Field QR Code</span>
-          </button>
+          <div className="flex items-start sm:items-center gap-3 relative z-10">
+            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0 mt-1 sm:mt-0">
+              <FileText className="w-5 h-5 stroke-[2.2]" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <span className="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 flex items-center gap-1.5">
+                  <span>{permit.permitNumber}</span>
+                  <button
+                    onClick={copyPermitNumber}
+                    title="Copy Permit Number"
+                    className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                </span>
+
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold border ${typeMeta.style}`}>
+                  <TypeIcon className="w-4 h-4" />
+                  <span>{typeMeta.label}</span>
+                </span>
+
+                <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs border ${statusMeta.style}`}>
+                  <span className={`w-2 h-2 rounded-full ${statusMeta.dot}`} />
+                  <span>{statusMeta.label}</span>
+                </span>
+
+                {permit.status === 'ACTIVE' && (
+                  <CountdownTimer plannedEnd={permit.plannedEndTime} status={permit.status} />
+                )}
+              </div>
+
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight mt-1.5">
+                {permit.title || permit.workDescription}
+              </h1>
+              <p className="text-xs text-slate-500 font-normal mt-0.5">
+                Statutory safety permit authorization record & live operational status
+              </p>
+            </div>
+          </div>
+
+          {/* Global Action Tools */}
+          <div className="flex items-center gap-2.5 relative z-10 self-start lg:self-auto flex-wrap">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 shadow-2xs transition-all hover:scale-[1.02] cursor-pointer"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Dashboard</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setIsQrModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all hover:scale-[1.02] cursor-pointer"
+            >
+              <QrCode className="w-4 h-4 stroke-[2.5]" />
+              <span>Field QR Code</span>
+            </button>
+          </div>
         </div>
-      </div>
 
       {/* Action Alerts */}
       {actionError && (
@@ -447,6 +491,30 @@ export default function PermitDetailPage() {
             >
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               <span>Complete & Close</span>
+            </button>
+          )}
+
+          {/* Resume Suspended Work */}
+          {canResume && (
+            <button
+              type="button"
+              onClick={() => handleTransition('RESUME', { comment: 'Safety conditions restored. Authorized to resume maintenance work.' })}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black shadow-md transition-transform hover:scale-105"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Resume Active Work</span>
+            </button>
+          )}
+
+          {/* Verify & Final Closeout */}
+          {canVerify && (
+            <button
+              type="button"
+              onClick={() => handleTransition('VERIFY_CLOSURE', { verificationNotes: 'Site housekeeping and lockout removal inspected & verified by EHS.' })}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black shadow-md transition-transform hover:scale-105"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Verify & Complete Closure</span>
             </button>
           )}
 
@@ -791,6 +859,7 @@ export default function PermitDetailPage() {
         permitId={permit.id}
         permitNumber={permit.permitNumber}
       />
-    </main>
+      </main>
+    </div>
   );
 }

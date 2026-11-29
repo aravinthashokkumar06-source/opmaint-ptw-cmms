@@ -207,3 +207,20 @@ model PermitAuditLog {
   @@index([permitId])
   @@index([timestamp])
 }
+
+// ------------------------------------------------------------------------------
+// 6. DYNAMIC PERMIT TYPES
+// Loaded dynamically from DB into UI dropdowns, filters, and badges
+// ------------------------------------------------------------------------------
+model PermitType {
+  id          String   @id @default(uuid())
+  code        String   @unique // GENERAL_WORK | HOT_WORK | CONFINED_SPACE | ELECTRICAL_WORK | WORK_AT_HEIGHT | EXCAVATION
+  name        String   // General Work | Hot Work | Confined Space | Electrical Work | Work at Height | Excavation
+  description String?
+  icon        String?  // FileText | Flame | Box | Zap | ArrowUpRight | Shovel
+  color       String?  // Slate | Orange | Purple | Amber | Sky | Emerald
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+

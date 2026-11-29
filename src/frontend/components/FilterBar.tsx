@@ -4,10 +4,22 @@ import React, { useState, useRef, useEffect } from 'react';
 import { 
   Search, 
   X, 
-  CheckSquare, 
-  RotateCcw, 
   ChevronDown,
-  Check
+  Check,
+  Filter,
+  SlidersHorizontal,
+  Flame,
+  Box,
+  Zap,
+  ArrowUpRight,
+  FlaskConical,
+  Snowflake,
+  ShieldAlert,
+  Building2,
+  MapPin,
+  CheckSquare,
+  ClockAlert,
+  RotateCcw
 } from 'lucide-react';
 
 interface FilterBarProps {
@@ -17,6 +29,7 @@ interface FilterBarProps {
   onStatusChange: (val: string) => void;
   type: string;
   onTypeChange: (val: string) => void;
+  permitTypes?: { id: string; code: string; name: string }[];
   areaId: string;
   onAreaChange: (val: string) => void;
   areas: { id: string; name: string; plant: { name: string; code?: string } }[];
@@ -35,6 +48,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   onStatusChange,
   type,
   onTypeChange,
+  permitTypes = [],
   areaId,
   onAreaChange,
   areas,
@@ -47,73 +61,81 @@ export const FilterBar: React.FC<FilterBarProps> = ({
 }) => {
   const isFiltered = Boolean(search || status || type || areaId || myApprovalsOnly || expiringSoon);
 
-  // Popover state for each custom dropdown
-  const [openDropdown, setOpenDropdown] = useState<'status' | 'type' | 'area' | null>(null);
+  const [openDropdown, setOpenDropdown] = useState<'status' | 'type' | 'area' | 'more' | null>(null);
 
   const statusRef = useRef<HTMLDivElement>(null);
   const typeRef = useRef<HTMLDivElement>(null);
   const areaRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
 
-  // Close on outside click
+  // Close on outside click or escape
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as Node;
       if (
         statusRef.current && !statusRef.current.contains(target) &&
         typeRef.current && !typeRef.current.contains(target) &&
-        areaRef.current && !areaRef.current.contains(target)
+        areaRef.current && !areaRef.current.contains(target) &&
+        moreRef.current && !moreRef.current.contains(target)
       ) {
         setOpenDropdown(null);
       }
     }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpenDropdown(null);
+    }
+
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
-  // Status options
   const statusOptions = [
-    { value: '', label: 'All Statuses' },
-    { value: 'ACTIVE', label: 'Active (On Site)' },
-    { value: 'PENDING_APPROVAL', label: 'Pending Approval' },
-    { value: 'APPROVED', label: 'Approved' },
-    { value: 'SUSPENDED', label: 'Suspended' },
-    { value: 'CLOSED', label: 'Closed' },
-    { value: 'EXPIRED', label: 'Expired' },
-    { value: 'REJECTED', label: 'Rejected' },
-    { value: 'DRAFT', label: 'Draft' },
+    { value: '', label: 'All' },
+    { value: 'ACTIVE', label: 'Active', dot: 'bg-emerald-500' },
+    { value: 'PENDING_APPROVAL', label: 'Pending Approval', dot: 'bg-amber-500' },
+    { value: 'APPROVED', label: 'Approved', dot: 'bg-blue-500' },
+    { value: 'EXPIRED', label: 'Expired', dot: 'bg-rose-500' },
+    { value: 'CLOSED', label: 'Closed', dot: 'bg-slate-400' },
+    { value: 'DRAFT', label: 'Draft', dot: 'bg-slate-400' },
   ];
 
-  // Type options
   const typeOptions = [
     { value: '', label: 'All Types' },
-    { value: 'HOT_WORK', label: 'Hot Work' },
-    { value: 'CONFINED_SPACE', label: 'Confined Space' },
-    { value: 'WORKING_AT_HEIGHT', label: 'Working at Height' },
-    { value: 'ELECTRICAL_LOTO', label: 'Electrical LOTO' },
-    { value: 'CHEMICAL_HANDLING', label: 'Chemical Handling' },
-    { value: 'COLD_WORK', label: 'Cold Work' },
+    ...(permitTypes.length > 0
+      ? permitTypes.map(pt => ({
+          value: pt.code,
+          label: pt.name,
+        }))
+      : [
+          { value: 'GENERAL_WORK', label: 'General Work' },
+          { value: 'HOT_WORK', label: 'Hot Work' },
+          { value: 'CONFINED_SPACE', label: 'Confined Space' },
+          { value: 'ELECTRICAL_WORK', label: 'Electrical Work' },
+          { value: 'WORK_AT_HEIGHT', label: 'Work at Height' },
+          { value: 'EXCAVATION', label: 'Excavation' },
+        ]),
   ];
 
   const currentStatusObj = statusOptions.find(s => s.value === status);
-  const currentStatusLabel = currentStatusObj?.label || 'All';
   const currentTypeObj = typeOptions.find(t => t.value === type);
-  const currentTypeLabel = currentTypeObj?.label || 'All';
   const currentAreaObj = areas.find(a => a.id === areaId);
-  const currentAreaLabel = currentAreaObj ? currentAreaObj.name : 'All Areas';
 
   return (
-    <div className="bg-white p-3 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs space-y-3">
-      {/* Top Row: Search and Structured Enterprise Dropdowns */}
-      <div className="flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center">
-        {/* Search */}
-        <div className="relative flex-1 min-w-[240px]">
+    <div className="bg-white p-3 sm:p-3.5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2.5">
+      <div className="flex flex-col lg:flex-row gap-2.5 items-stretch lg:items-center justify-between">
+        {/* Search Input matching reference image */}
+        <div className="relative flex-1 min-w-[260px]">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search by Permit #, Title, or Equipment..."
+            placeholder="Search by Permit #, Title, Equipment, or Requester..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-slate-900 placeholder-slate-400 bg-slate-50/50 hover:bg-white transition-all font-medium"
+            className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 text-slate-900 placeholder-slate-400 bg-slate-50/50 hover:bg-white focus:bg-white transition-all font-medium"
           />
           {search && (
             <button
@@ -125,260 +147,201 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           )}
         </div>
 
-        {/* The 3 Professional Dropdowns (Grouped) */}
+        {/* 4 Filter Pills matching reference image */}
         <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-          {/* 1. STATUS DROPDOWN */}
-          <div className="relative flex-1 sm:flex-initial" ref={statusRef}>
+          {/* 1. Status Filter */}
+          <div className="relative" ref={statusRef}>
             <button
               type="button"
               onClick={() => setOpenDropdown(openDropdown === 'status' ? null : 'status')}
-              className={`w-full sm:w-auto inline-flex items-center justify-between gap-2 px-3.5 py-2 text-xs rounded-xl border transition-all select-none ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
                 status
-                  ? 'bg-amber-50/80 border-amber-300 text-amber-950 font-bold shadow-2xs'
-                  : 'bg-slate-50/70 hover:bg-slate-100/70 border-slate-200 text-slate-700 font-medium'
+                  ? 'bg-blue-50 border-blue-300 text-blue-900 shadow-2xs'
+                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
               }`}
             >
-              <div className="flex items-center gap-1.5 truncate">
-                <span className="text-slate-400 font-normal">Status:</span>
-                <span className="truncate">{status ? currentStatusLabel : 'All'}</span>
-              </div>
-              {status ? (
-                <span
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onStatusChange('');
-                  }}
-                  className="p-0.5 rounded-full hover:bg-amber-200/80 text-amber-800 transition-colors"
-                  title="Clear Status"
-                >
-                  <X className="w-3 h-3 stroke-[2.5]" />
-                </span>
-              ) : (
-                <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
-                  openDropdown === 'status' ? 'rotate-180' : ''
-                }`} />
-              )}
+              <Filter className="w-3.5 h-3.5 text-slate-500" />
+              <span>Status: <strong className="text-slate-900 font-bold">{currentStatusObj?.label || 'All'}</strong></span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${openDropdown === 'status' ? 'rotate-180' : ''}`} />
             </button>
 
-            {/* Floating Popover Panel */}
             {openDropdown === 'status' && (
-              <div className="absolute left-0 mt-1.5 w-56 rounded-xl bg-white border border-slate-200 shadow-xl p-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
-                <div className="space-y-0.5 max-h-60 overflow-y-auto">
-                  {statusOptions.map((opt) => {
-                    const isSelected = status === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          onStatusChange(opt.value);
-                          setOpenDropdown(null);
-                        }}
-                        className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-left transition-colors font-medium ${
-                          isSelected
-                            ? 'bg-amber-50 text-amber-950 font-bold'
-                            : 'text-slate-700 hover:bg-slate-100/70'
-                        }`}
-                      >
-                        <span>{opt.label}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-amber-600 stroke-[2.5]" />}
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="absolute right-0 lg:left-0 mt-1.5 w-48 rounded-xl bg-white border border-slate-200 shadow-xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                {statusOptions.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      onStatusChange(opt.value);
+                      setOpenDropdown(null);
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      status === opt.value ? 'bg-blue-50 text-blue-900 font-bold' : 'hover:bg-slate-50 text-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      {opt.dot && <span className={`w-2 h-2 rounded-full ${opt.dot}`} />}
+                      <span>{opt.label}</span>
+                    </div>
+                    {status === opt.value && <Check className="w-3.5 h-3.5 text-blue-600 stroke-[2.5]" />}
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
-          {/* 2. PERMIT TYPE DROPDOWN */}
-          <div className="relative flex-1 sm:flex-initial" ref={typeRef}>
+          {/* 2. Type Filter */}
+          <div className="relative" ref={typeRef}>
             <button
               type="button"
               onClick={() => setOpenDropdown(openDropdown === 'type' ? null : 'type')}
-              className={`w-full sm:w-auto inline-flex items-center justify-between gap-2 px-3.5 py-2 text-xs rounded-xl border transition-all select-none ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
                 type
-                  ? 'bg-amber-50/80 border-amber-300 text-amber-950 font-bold shadow-2xs'
-                  : 'bg-slate-50/70 hover:bg-slate-100/70 border-slate-200 text-slate-700 font-medium'
+                  ? 'bg-blue-50 border-blue-300 text-blue-900 shadow-2xs'
+                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
               }`}
             >
-              <div className="flex items-center gap-1.5 truncate">
-                <span className="text-slate-400 font-normal">Type:</span>
-                <span className="truncate">{type ? currentTypeLabel : 'All'}</span>
-              </div>
-              {type ? (
-                <span
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onTypeChange('');
-                  }}
-                  className="p-0.5 rounded-full hover:bg-amber-200/80 text-amber-800 transition-colors"
-                  title="Clear Type"
-                >
-                  <X className="w-3 h-3 stroke-[2.5]" />
-                </span>
-              ) : (
-                <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
-                  openDropdown === 'type' ? 'rotate-180' : ''
-                }`} />
-              )}
+              <span>Type: <strong className="text-slate-900 font-bold">{currentTypeObj?.label || 'All'}</strong></span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${openDropdown === 'type' ? 'rotate-180' : ''}`} />
             </button>
 
-            {/* Floating Popover Panel */}
             {openDropdown === 'type' && (
-              <div className="absolute left-0 mt-1.5 w-56 rounded-xl bg-white border border-slate-200 shadow-xl p-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
-                <div className="space-y-0.5">
-                  {typeOptions.map((opt) => {
-                    const isSelected = type === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          onTypeChange(opt.value);
-                          setOpenDropdown(null);
-                        }}
-                        className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-left transition-colors font-medium ${
-                          isSelected
-                            ? 'bg-amber-50 text-amber-950 font-bold'
-                            : 'text-slate-700 hover:bg-slate-100/70'
-                        }`}
-                      >
-                        <span>{opt.label}</span>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-amber-600 stroke-[2.5]" />}
-                      </button>
-                    );
-                  })}
-                </div>
+              <div className="absolute right-0 lg:left-0 mt-1.5 w-52 rounded-xl bg-white border border-slate-200 shadow-xl p-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+                {typeOptions.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      onTypeChange(opt.value);
+                      setOpenDropdown(null);
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      type === opt.value ? 'bg-blue-50 text-blue-900 font-bold' : 'hover:bg-slate-50 text-slate-700'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    {type === opt.value && <Check className="w-3.5 h-3.5 text-blue-600 stroke-[2.5]" />}
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
-          {/* 3. PLANT & AREA DROPDOWN */}
-          <div className="relative flex-1 sm:flex-initial" ref={areaRef}>
+          {/* 3. Area Filter */}
+          <div className="relative" ref={areaRef}>
             <button
               type="button"
               onClick={() => setOpenDropdown(openDropdown === 'area' ? null : 'area')}
-              className={`w-full sm:w-auto inline-flex items-center justify-between gap-2 px-3.5 py-2 text-xs rounded-xl border transition-all select-none ${
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
                 areaId
-                  ? 'bg-amber-50/80 border-amber-300 text-amber-950 font-bold shadow-2xs'
-                  : 'bg-slate-50/70 hover:bg-slate-100/70 border-slate-200 text-slate-700 font-medium'
+                  ? 'bg-blue-50 border-blue-300 text-blue-900 shadow-2xs'
+                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
               }`}
             >
-              <div className="flex items-center gap-1.5 truncate max-w-[170px]">
-                <span className="text-slate-400 font-normal">Area:</span>
-                <span className="truncate">{areaId ? currentAreaLabel : 'All Areas'}</span>
-              </div>
-              {areaId ? (
-                <span
-                  role="button"
-                  tabIndex={0}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onAreaChange('');
-                  }}
-                  className="p-0.5 rounded-full hover:bg-amber-200/80 text-amber-800 transition-colors"
-                  title="Clear Area"
-                >
-                  <X className="w-3 h-3 stroke-[2.5]" />
-                </span>
-              ) : (
-                <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${
-                  openDropdown === 'area' ? 'rotate-180' : ''
-                }`} />
-              )}
+              <span className="truncate max-w-[140px]">
+                Area: <strong className="text-slate-900 font-bold">{currentAreaObj?.name || 'All Areas'}</strong>
+              </span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${openDropdown === 'area' ? 'rotate-180' : ''}`} />
             </button>
 
-            {/* Floating Popover Panel */}
             {openDropdown === 'area' && (
-              <div className="absolute right-0 mt-1.5 w-72 rounded-xl bg-white border border-slate-200 shadow-xl p-1.5 z-50 text-xs animate-in fade-in zoom-in-95 duration-100">
-                <div className="space-y-0.5 max-h-64 overflow-y-auto">
+              <div className="absolute right-0 mt-1.5 w-72 rounded-xl bg-white border border-slate-200 shadow-xl p-1 z-50 max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onAreaChange('');
+                    setOpenDropdown(null);
+                  }}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                    !areaId ? 'bg-blue-50 text-blue-900 font-bold' : 'hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  All Areas (Global)
+                </button>
+                {areas.map((a) => (
                   <button
+                    key={a.id}
                     type="button"
                     onClick={() => {
-                      onAreaChange('');
+                      onAreaChange(a.id);
                       setOpenDropdown(null);
                     }}
-                    className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-left transition-colors font-medium ${
-                      !areaId
-                        ? 'bg-amber-50 text-amber-950 font-bold'
-                        : 'text-slate-700 hover:bg-slate-100/70'
+                    className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
+                      areaId === a.id ? 'bg-blue-50 text-blue-900 font-bold' : 'hover:bg-slate-50 text-slate-700'
                     }`}
                   >
-                    <span>All Plants & Areas</span>
-                    {!areaId && <Check className="w-3.5 h-3.5 text-amber-600 stroke-[2.5]" />}
+                    <div className="font-bold text-slate-900 truncate">{a.name}</div>
+                    <div className="text-[10px] text-slate-400 truncate">{a.plant.name}</div>
                   </button>
-
-                  {areas.map((a) => {
-                    const isSelected = areaId === a.id;
-                    return (
-                      <button
-                        key={a.id}
-                        type="button"
-                        onClick={() => {
-                          onAreaChange(a.id);
-                          setOpenDropdown(null);
-                        }}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition-colors font-medium ${
-                          isSelected
-                            ? 'bg-amber-50 text-amber-950 font-bold'
-                            : 'text-slate-700 hover:bg-slate-100/70'
-                        }`}
-                      >
-                        <div className="truncate">
-                          <div className="font-bold text-slate-900">{a.name}</div>
-                          <div className="text-[10px] text-slate-400 font-normal">
-                            {a.plant.name}
-                          </div>
-                        </div>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-amber-600 stroke-[2.5] shrink-0 ml-2" />}
-                      </button>
-                    );
-                  })}
-                </div>
+                ))}
               </div>
             )}
           </div>
-        </div>
-      </div>
 
-      {/* Bottom Row: Quick Toggles and Active Results Count */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* My Approvals Pending Toggle */}
-          <button
-            type="button"
-            onClick={onMyApprovalsToggle}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border ${
-              myApprovalsOnly
-                ? 'bg-amber-500 text-slate-950 border-amber-600 shadow-2xs font-bold'
-                : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-200'
-            }`}
-          >
-            <CheckSquare className="w-3.5 h-3.5 text-current" />
-            <span>My Approvals Pending</span>
-          </button>
-        </div>
-
-        {/* Right: Matches Count & Clear */}
-        <div className="flex items-center gap-3">
-          <span className="text-slate-500 font-medium text-xs">
-            Showing <strong className="text-slate-900 font-extrabold">{activeCount}</strong> permits
-          </span>
-
-          {isFiltered && (
+          {/* 4. More Filters Toggle (Matching reference image) */}
+          <div className="relative" ref={moreRef}>
             <button
               type="button"
-              onClick={onReset}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+              onClick={() => setOpenDropdown(openDropdown === 'more' ? null : 'more')}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
+                myApprovalsOnly || expiringSoon
+                  ? 'bg-blue-50 border-blue-300 text-blue-900 shadow-2xs font-bold'
+                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+              }`}
             >
-              <RotateCcw className="w-3 h-3" />
-              <span>Reset All</span>
+              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500" />
+              <span>More Filters</span>
+              <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${openDropdown === 'more' ? 'rotate-180' : ''}`} />
             </button>
-          )}
+
+            {openDropdown === 'more' && (
+              <div className="absolute right-0 mt-1.5 w-60 rounded-xl bg-white border border-slate-200 shadow-xl p-2 z-50 space-y-1 animate-in fade-in zoom-in-95 duration-100">
+                <button
+                  type="button"
+                  onClick={onMyApprovalsToggle}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    myApprovalsOnly ? 'bg-blue-50 text-blue-900' : 'hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <CheckSquare className="w-3.5 h-3.5 text-blue-600" />
+                    <span>My Approvals Pending</span>
+                  </div>
+                  {myApprovalsOnly && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onExpiringSoonToggle}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    expiringSoon ? 'bg-rose-50 text-rose-900' : 'hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <ClockAlert className="w-3.5 h-3.5 text-rose-600" />
+                    <span>Expiring Soon (&lt; 2h)</span>
+                  </div>
+                  {expiringSoon && <Check className="w-3.5 h-3.5 text-rose-600" />}
+                </button>
+
+                {isFiltered && (
+                  <div className="pt-1.5 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onReset();
+                        setOpenDropdown(null);
+                      }}
+                      className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Reset All Filters</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

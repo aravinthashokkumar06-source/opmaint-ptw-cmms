@@ -3,37 +3,59 @@
 import React, { useState } from 'react';
 import { TopHeader } from '@/frontend/components/TopHeader';
 import { 
-  ShieldAlert, 
   Radio, 
   AlertTriangle, 
   CheckCircle2, 
-  Flame, 
-  Zap, 
-  Box, 
-  ArrowRight,
   RefreshCw,
   Search,
   Activity,
   Layers,
   ChevronRight,
   ShieldCheck,
-  AlertOctagon,
-  PlusCircle,
-  FileText
+  MapPin,
+  Lock,
+  Wind
 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function RadarPage() {
   const [isScanning, setIsScanning] = useState(false);
-  const [selectedZone, setSelectedZone] = useState('Solvent & Chemical Storage Yard');
+  const [areas, setAreas] = useState<{ id: string; name: string }[]>([]);
+  const [totalPermitsCount, setTotalPermitsCount] = useState(0);
+  const [selectedZone, setSelectedZone] = useState('Solvent Chemical Storage Yard');
   const [permitA, setPermitA] = useState('HOT_WORK');
   const [permitB, setPermitB] = useState('CHEMICAL_HANDLING');
+
+  React.useEffect(() => {
+    async function loadData() {
+      try {
+        const [metaRes, permRes] = await Promise.all([
+          fetch('/api/metadata'),
+          fetch('/api/permits')
+        ]);
+        const meta = await metaRes.json();
+        const permData = await permRes.json();
+        if (meta.areas) {
+          setAreas(meta.areas);
+          if (meta.areas.length > 0) {
+            setSelectedZone(meta.areas[0].name);
+          }
+        }
+        if (permData.permits) {
+          setTotalPermitsCount(permData.permits.length);
+        }
+      } catch (err) {
+        console.error('Failed to load radar metadata', err);
+      }
+    }
+    loadData();
+  }, []);
 
   const handleScanNow = () => {
     setIsScanning(true);
     setTimeout(() => {
       setIsScanning(false);
-    }, 800);
+    }, 700);
   };
 
   const getConflictAnalysis = () => {
@@ -43,7 +65,7 @@ export default function RadarPage() {
         riskScore: 92,
         title: 'FLAMMABLE VAPOR & OPEN IGNITION COLLISION',
         oshaStandard: 'OSHA 1910.119 (PSM) & NFPA 51B §5.2',
-        distance: '3.5 meters (Violation: Required Safe Clearance >= 15.0m)',
+        distance: '3.5m (Violation: Required Clearance >= 15.0m)',
         details: 'Hot Work (arc welding / torch cutting) is co-located within the 15-meter vapor hazard radius of volatile solvent transfer pumping operations. Immediate catastrophic vapor flash fire ignition risk.',
         actionRequired: 'Automated Stop-Work Lockout. Continuous LEL atmospheric gas detection (< 5% LEL) and positive-pressure certified fire barrier mandatory prior to authorization.',
         color: 'rose'
@@ -88,42 +110,52 @@ export default function RadarPage() {
   const analysis = getConflictAnalysis();
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 bg-slate-50/70">
+    <div className="flex-1 flex flex-col min-w-0 bg-[#f4f7fc]/80 min-h-screen">
       <TopHeader pageTitle="Hazard Conflict Radar & Spatial Interlock" />
 
-      <main className="w-full max-w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 mb-0.5">
+      <main className="w-full max-w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+        {/* Page Banner Header */}
+        <div className="relative bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Subtle industrial construction silhouette in background */}
+          <div className="absolute right-0 top-0 bottom-0 w-80 opacity-10 pointer-events-none select-none overflow-hidden hidden md:block">
+            <svg viewBox="0 0 300 120" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full object-cover text-slate-900">
+              <path d="M20 110 L60 20 L100 110 Z" stroke="currentColor" strokeWidth="2" />
+              <path d="M60 20 L240 20 L280 40" stroke="currentColor" strokeWidth="2" />
+              <line x1="160" y1="20" x2="160" y2="80" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
+            </svg>
+          </div>
+
+          <div className="flex items-center gap-3 relative z-10">
+            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+              <Radio className="w-5 h-5 stroke-[2.2]" />
+            </div>
+            <div>
               <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
                 Hazard Conflict Radar & Spatial Interlock
               </h1>
-              <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500 text-slate-950 shadow-2xs">
-                Real-Time Scanner
-              </span>
+              <p className="text-xs text-slate-500 font-normal mt-0.5">
+                Algorithmic spatial collision detection preventing simultaneous high-hazard maintenance operations.
+              </p>
             </div>
-            <p className="text-xs text-slate-500 font-normal">
-              Algorithmic spatial collision detection preventing simultaneous high-hazard maintenance operations.
-            </p>
           </div>
 
-          <button
-            onClick={handleScanNow}
-            disabled={isScanning}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-all disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${isScanning ? 'animate-spin' : ''}`} />
-            <span>{isScanning ? 'Scanning Grid...' : 'Rescan Plant Grid'}</span>
-          </button>
+          <div className="flex items-center gap-3 relative z-10 self-start sm:self-auto">
+            <button
+              onClick={handleScanNow}
+              disabled={isScanning}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shrink-0"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin' : ''}`} />
+              <span>{isScanning ? 'Scanning Grid...' : 'Rescan Plant Grid'}</span>
+            </button>
+          </div>
         </div>
 
         {/* Live Perimeter Safety Sweep Banner */}
-        <div className="p-4 sm:p-5 rounded-xl bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border border-slate-800 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="p-5 rounded-2xl bg-[#0a1128] border border-slate-800 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="relative w-12 h-12 rounded-full border-2 border-emerald-500/40 flex items-center justify-center shrink-0 bg-emerald-950/30">
-              <div className="absolute inset-1 rounded-full border border-emerald-500/30 animate-ping opacity-60" />
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-md shadow-emerald-400" />
+            <div className="relative w-12 h-12 rounded-2xl border border-emerald-500/30 flex items-center justify-center shrink-0 bg-emerald-950/40">
+              <Radio className="w-6 h-6 text-emerald-400 animate-pulse" />
             </div>
 
             <div>
@@ -131,170 +163,153 @@ export default function RadarPage() {
                 <span className="text-sm font-bold text-emerald-400 tracking-tight">
                   PLANT SAFETY PERIMETER CLEAR — ZERO ACTIVE CONFLICTS
                 </span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               </div>
               <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
-                All 10 logged permits are operating within compliant spatial and schedule buffer zones across Chennai and Sriperumbudur manufacturing plants. Continuous spatial check active.
+                All {totalPermitsCount} logged permits are operating within compliant spatial and schedule buffer zones across Chennai and Sriperumbudur manufacturing plants. Continuous spatial check active.
               </p>
             </div>
           </div>
 
           <div className="flex md:flex-col items-center md:items-end justify-between md:justify-center gap-1 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-800 text-xs">
-            <span className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">Perimeter Frequency</span>
-            <span className="font-mono font-bold text-xs text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-md border border-emerald-500/20">
+            <span className="text-xs text-slate-500 font-medium uppercase tracking-wider">Perimeter Frequency</span>
+            <span className="font-bold text-xs text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20 tabular-nums">
               Continuous (1,000ms Loop)
             </span>
           </div>
         </div>
 
-        {/* Interactive Collision Simulator Box */}
-        <div className="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-bold text-amber-600 uppercase tracking-wider mb-1">
-              <AlertTriangle className="w-4 h-4 text-amber-500" />
-              <span>Interactive Permit Collision Simulator</span>
-            </div>
-            <p className="text-xs text-slate-500">
-              Select any work zone and two concurrent permit types to test Opmaint conflict detection algorithms against OSHA / NFPA safety regulations.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        {/* Interactive Collision Simulator & Spatial Visualizer Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Left / Top: Interactive Controls (7 cols) */}
+          <div className="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/90 shadow-2xs space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Target Work Zone</label>
-              <select
-                value={selectedZone}
-                onChange={(e) => setSelectedZone(e.target.value)}
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
-              >
-                <option value="Solvent & Chemical Storage Yard">Solvent & Chemical Storage Yard (Tank Yard)</option>
-                <option value="High Pressure Boiler & Steam Room">High Pressure Boiler & Steam Room</option>
-                <option value="Robotic Assembly Bay 3">Robotic Assembly Bay 3 (Cell 4)</option>
-                <option value="Substation Transformer Yard 3">Substation Transformer Yard 3 (11kV)</option>
-              </select>
+              <div className="flex items-center gap-2 text-xs font-bold text-blue-600 uppercase tracking-wider mb-1">
+                <AlertTriangle className="w-4 h-4 text-amber-500" />
+                <span>Simulate Concurrent Work Permitting</span>
+              </div>
+              <p className="text-xs text-slate-500">
+                Select a work zone and two concurrent permit types to test Opmaint conflict detection algorithms against OSHA / NFPA safety interlocks.
+              </p>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Permit 1 (Active Scope)</label>
-              <select
-                value={permitA}
-                onChange={(e) => setPermitA(e.target.value)}
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
-              >
-                <option value="HOT_WORK">🔥 Hot Work (Welding / Torch)</option>
-                <option value="CHEMICAL_HANDLING">🧪 Chemical & Solvent Transfer</option>
-                <option value="WORKING_AT_HEIGHT">↗️ Working at Height (&gt; 2m)</option>
-                <option value="ELECTRICAL_LOTO">⚡ Electrical LOTO Isolation</option>
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Target Work Zone</label>
+                <select
+                  value={selectedZone}
+                  onChange={(e) => setSelectedZone(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                >
+                  {areas.length > 0 ? (
+                    areas.map((a) => (
+                      <option key={a.id} value={a.name}>
+                        {a.name}
+                      </option>
+                    ))
+                  ) : (
+                    <>
+                      <option value="Solvent Chemical Storage Yard">Solvent Chemical Storage Yard</option>
+                      <option value="High Pressure Boiler & Steam Generation">High Pressure Boiler & Steam Generation</option>
+                      <option value="Robotic Welding & Assembly Cell #06">Robotic Welding & Assembly Cell #06</option>
+                      <option value="Primary 11kV Substation Yard">Primary 11kV Substation Yard</option>
+                      <option value="Automated Powder Coating Booth #03">Automated Powder Coating Booth #03</option>
+                    </>
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Permit 1 (Active)</label>
+                <select
+                  value={permitA}
+                  onChange={(e) => setPermitA(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                >
+                  <option value="HOT_WORK">🔥 Hot Work (Welding / Torch)</option>
+                  <option value="ELECTRICAL_LOTO">⚡ Electrical LOTO</option>
+                  <option value="WORKING_AT_HEIGHT">🧗 Height Work</option>
+                  <option value="CONFINED_SPACE">📦 Confined Space</option>
+                  <option value="CHEMICAL_HANDLING">🧪 Chemical & Solvent Transfer</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Permit 2 (New Request)</label>
+                <select
+                  value={permitB}
+                  onChange={(e) => setPermitB(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                >
+                  <option value="CHEMICAL_HANDLING">🧪 Chemical & Solvent Transfer</option>
+                  <option value="HOT_WORK">🔥 Hot Work (Welding / Torch)</option>
+                  <option value="WORKING_AT_HEIGHT">🧗 Height Work</option>
+                  <option value="ELECTRICAL_LOTO">⚡ Electrical LOTO</option>
+                  <option value="CONFINED_SPACE">📦 Confined Space</option>
+                </select>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wider">Permit 2 (New Request)</label>
-              <select
-                value={permitB}
-                onChange={(e) => setPermitB(e.target.value)}
-                className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
-              >
-                <option value="CHEMICAL_HANDLING">🧪 Chemical & Solvent Transfer</option>
-                <option value="HOT_WORK">🔥 Hot Work (Welding / Torch)</option>
-                <option value="WORKING_AT_HEIGHT">↗️ Working at Height (&gt; 2m)</option>
-                <option value="ELECTRICAL_LOTO">⚡ Electrical LOTO Isolation</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Simulation Output Card */}
-          <div className={`p-4 rounded-xl border transition-all ${
-            analysis.level === 'CRITICAL'
-              ? 'bg-rose-50 border-rose-300 text-rose-950'
-              : analysis.level === 'HIGH'
-              ? 'bg-amber-50 border-amber-300 text-amber-950'
-              : analysis.level === 'MODERATE'
-              ? 'bg-blue-50 border-blue-300 text-blue-950'
-              : 'bg-emerald-50 border-emerald-300 text-emerald-950'
-          }`}>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-              <div className="flex items-center gap-2">
-                <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
-                  analysis.level === 'CRITICAL' ? 'bg-rose-600 text-white' :
-                  analysis.level === 'HIGH' ? 'bg-amber-600 text-white' :
-                  analysis.level === 'MODERATE' ? 'bg-blue-600 text-white' :
-                  'bg-emerald-600 text-white'
+            {/* Analysis Result Card */}
+            <div className={`p-4 rounded-xl border ${
+              analysis.level === 'CRITICAL'
+                ? 'bg-rose-50/70 border-rose-200 text-rose-950'
+                : analysis.level === 'HIGH'
+                ? 'bg-amber-50/70 border-amber-200 text-amber-950'
+                : analysis.level === 'MODERATE'
+                ? 'bg-blue-50/70 border-blue-200 text-blue-950'
+                : 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+            }`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                  analysis.level === 'CRITICAL' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white'
                 }`}>
-                  {analysis.level} COLLISION DETECTED
+                  {analysis.level} Collision Detected
                 </span>
-                <span className="font-mono text-xs font-bold">Risk Index: {analysis.riskScore}/100</span>
+                <span className="text-xs font-bold tabular-nums">Risk Index: {analysis.riskScore}/100</span>
               </div>
-              <span className="text-[11px] font-mono font-semibold opacity-75">{analysis.oshaStandard}</span>
-            </div>
 
-            <h4 className="text-sm font-black tracking-tight mb-1">
-              {analysis.title}
-            </h4>
-            <p className="text-xs opacity-90 leading-relaxed mb-3">
-              {analysis.details}
-            </p>
+              <h4 className="font-extrabold text-sm mb-1">{analysis.title}</h4>
+              <p className="text-xs leading-relaxed opacity-90 mb-2">{analysis.details}</p>
 
-            <div className="pt-2.5 border-t border-black/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-              <div>
-                <span className="opacity-70 font-semibold">Separation:</span>{' '}
-                <span className="font-mono font-bold">{analysis.distance}</span>
-              </div>
-              <div>
-                <span className="opacity-70 font-semibold">Mitigation:</span>{' '}
-                <span className="font-medium">{analysis.actionRequired}</span>
+              <div className="pt-2 border-t border-black/10 text-[11px] space-y-1">
+                <div><strong>Standard:</strong> {analysis.oshaStandard}</div>
+                <div><strong>Separation:</strong> {analysis.distance}</div>
+                <div><strong>Required Mitigation:</strong> {analysis.actionRequired}</div>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* 3 Active Plant Conflict Interlock Rules */}
-        <div>
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-bold text-slate-900">
-              Active Plant Conflict Interlock Rules (3 Enforced)
-            </h2>
-            <span className="text-xs text-slate-400 font-medium">Auto-evaluated on permit submission</span>
-          </div>
+          {/* Right: Circular Proximity Radar Visualizer (5 cols) */}
+          <div className="lg:col-span-5 bg-[#0a1128] p-5 sm:p-6 rounded-2xl border border-slate-800 text-white shadow-2xs flex flex-col items-center justify-center space-y-4">
+            <div className="relative w-64 h-64 rounded-full border border-emerald-500/30 flex items-center justify-center">
+              {/* Concentric rings */}
+              <div className="absolute w-48 h-48 rounded-full border border-emerald-500/20" />
+              <div className="absolute w-32 h-32 rounded-full border border-emerald-500/20" />
+              <div className="absolute w-16 h-16 rounded-full border border-emerald-500/30" />
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-                  RULE #1
-                </span>
-                <span className="text-[10px] font-black text-rose-600 uppercase">15m Exclusion</span>
+              {/* Crosshairs */}
+              <div className="absolute w-full h-px bg-emerald-500/20" />
+              <div className="absolute h-full w-px bg-emerald-500/20" />
+
+              {/* Sweeping radar scanner */}
+              <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-emerald-500/20 via-transparent to-transparent animate-spin origin-center" style={{ animationDuration: '4s' }} />
+
+              {/* Simulated Nodes */}
+              <div className="absolute top-16 left-20 w-3 h-3 rounded-full bg-amber-400 shadow-md shadow-amber-400/50 flex items-center justify-center">
+                <span className="absolute -top-4 text-[9px] font-bold text-amber-300">PTW-1</span>
               </div>
-              <h3 className="font-bold text-slate-900 text-sm">Vapor Exclusion Buffer Zone</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Strict prohibition of Hot Work / Spark-producing activities within 15 meters of Solvent & Chemical Storage Yard without atmospheric gas clearance (&lt; 5% LEL).
-              </p>
+              <div className="absolute top-20 left-28 w-3 h-3 rounded-full bg-rose-500 shadow-md shadow-rose-500/50 flex items-center justify-center">
+                <span className="absolute -bottom-4 text-[9px] font-bold text-rose-300">PTW-2</span>
+              </div>
+
+              {/* Danger Distance Line */}
+              <div className="absolute top-[76px] left-[92px] w-8 h-0.5 bg-rose-500 rotate-25 shadow-xs" />
             </div>
 
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                  RULE #2
-                </span>
-                <span className="text-[10px] font-black text-amber-600 uppercase">11kV LOTO</span>
-              </div>
-              <h3 className="font-bold text-slate-900 text-sm">High-Voltage Substation Interlock</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Physical padlock lockout and zero-energy earthing verification must be verified by Area Owner prior to granting access to Substation Transformer Yard 3.
-              </p>
-            </div>
-
-            <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="font-mono text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
-                  RULE #3
-                </span>
-                <span className="text-[10px] font-black text-blue-600 uppercase">6 ACH Air Flow</span>
-              </div>
-              <h3 className="font-bold text-slate-900 text-sm">Confined Space Ventilation</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Continuous forced air ventilation (minimum 6 air changes/hour) and stand-by rescue observer required for all boiler drum and vessel maintenance.
-              </p>
+            <div className="text-center">
+              <div className="text-xs font-bold text-emerald-400">Algorithmic Spatial Radius: 15.0m</div>
+              <div className="text-[10px] text-slate-400 mt-0.5">Continuous 10-node spatial interlock online</div>
             </div>
           </div>
         </div>

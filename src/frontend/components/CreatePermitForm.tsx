@@ -1,25 +1,11 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../context/AuthContext';
 import { ConflictBanner, ConflictingPermit } from './ConflictBanner';
 import { TypeSpecificFields } from './TypeSpecificFields';
-<<<<<<< HEAD
-import {
-  Flame,
-  Box,
-  ArrowUpRight,
-  Zap,
-  FlaskConical,
-  Snowflake,
-  ShieldAlert,
-  ChevronRight,
-  ChevronLeft,
-  CheckCircle2,
-  Save,
-=======
 import { 
   Flame, 
   Box, 
@@ -32,7 +18,6 @@ import {
   ChevronLeft, 
   CheckCircle2, 
   Save, 
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
   Send,
   Building2,
   HardHat,
@@ -44,25 +29,37 @@ import {
   Clock,
   Sparkles,
   FileCheck2,
-  Info
+  Info,
+  ChevronDown,
+  Factory,
+  MapPin,
+  Wrench,
+  Timer,
+  ArrowRight
 } from 'lucide-react';
 
 interface Plant {
   id: string;
   name: string;
+  code?: string;
+  location?: string;
 }
 
 interface Area {
   id: string;
   name: string;
+  code?: string;
   plantId: string;
+  type?: string;
 }
 
 interface Equipment {
   id: string;
   name: string;
-  tag: string;
+  tag?: string;
+  tagNumber?: string;
   areaId: string;
+  criticality?: string;
 }
 
 export const CreatePermitForm: React.FC = () => {
@@ -76,7 +73,32 @@ export const CreatePermitForm: React.FC = () => {
   const [plants, setPlants] = useState<Plant[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [equipmentList, setEquipmentList] = useState<Equipment[]>([]);
+  const [dbPermitTypes, setDbPermitTypes] = useState<{ id: string; code: string; name: string; description?: string }[]>([]);
   const [loadingMetadata, setLoadingMetadata] = useState(true);
+
+  // Hierarchy Custom Dropdown state
+  const [openDropdown, setOpenDropdown] = useState<'plant' | 'area' | 'equipment' | null>(null);
+  const hierarchyRef = useRef<HTMLDivElement>(null);
+
+  // Close custom dropdown on outside click or Esc
+  useEffect(() => {
+    function handleDocumentClick(e: MouseEvent) {
+      if (hierarchyRef.current && !hierarchyRef.current.contains(e.target as Node)) {
+        setOpenDropdown(null);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setOpenDropdown(null);
+      }
+    }
+    document.addEventListener('mousedown', handleDocumentClick);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleDocumentClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, []);
 
   // Step 1: Core Details
   const [title, setTitle] = useState('');
@@ -94,6 +116,84 @@ export const CreatePermitForm: React.FC = () => {
 
   const [plannedStartTime, setPlannedStartTime] = useState(defaultStart);
   const [plannedEndTime, setPlannedEndTime] = useState(defaultEnd);
+
+  // Calculate validity duration and OSHA shift compliance
+  const getValidityDetails = () => {
+    if (!plannedStartTime || !plannedEndTime) return null;
+    const start = new Date(plannedStartTime).getTime();
+    const end = new Date(plannedEndTime).getTime();
+    const diffMs = end - start;
+    const hours = Math.round((diffMs / (1000 * 60 * 60)) * 10) / 10;
+
+    if (isNaN(hours) || hours <= 0) {
+      return {
+        hours: 0,
+        isValid: false,
+        statusLabel: 'Invalid Window (End must be after Start)',
+        statusColor: 'bg-rose-50 text-rose-700 border-rose-200',
+        statusDot: 'bg-rose-500',
+      };
+    }
+
+    if (hours <= 8.0) {
+      return {
+        hours,
+        isValid: true,
+        statusLabel: `${hours}h — Standard Shift (OSHA 1910 Compliant)`,
+        statusColor: 'bg-emerald-50 text-emerald-800 border-emerald-200 font-bold',
+        statusDot: 'bg-emerald-500',
+      };
+    }
+
+    if (hours <= 12.0) {
+      return {
+        hours,
+        isValid: true,
+        statusLabel: `${hours}h — Extended Shift (Safety Officer Review Required)`,
+        statusColor: 'bg-amber-50 text-amber-900 border-amber-300 font-bold',
+        statusDot: 'bg-amber-500 animate-pulse',
+      };
+    }
+
+    return {
+      hours,
+      isValid: true,
+      statusLabel: `${hours}h — Multi-Shift Turnaround (Handover Required)`,
+      statusColor: 'bg-purple-50 text-purple-900 border-purple-300 font-bold',
+      statusDot: 'bg-purple-500',
+    };
+  };
+
+  const formatHumanDate = (dateStr: string) => {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+  };
+
+  const applyShiftPreset = (hours: number) => {
+    const start = plannedStartTime ? new Date(plannedStartTime) : new Date();
+    if (isNaN(start.getTime())) return;
+    const end = new Date(start.getTime() + hours * 3600 * 1000);
+    setPlannedEndTime(end.toISOString().slice(0, 16));
+  };
+
+  const setNowPlusFour = () => {
+    const n = new Date();
+    const start = new Date(n.getTime() + 10 * 60 * 1000); // in 10 mins
+    const end = new Date(start.getTime() + 4 * 3600 * 1000); // +4 hours
+    setPlannedStartTime(start.toISOString().slice(0, 16));
+    setPlannedEndTime(end.toISOString().slice(0, 16));
+  };
+
+  const validityDetails = getValidityDetails();
 
   // Step 2: Hazards & PPE Checklists
   const [hazards, setHazards] = useState<string[]>([
@@ -145,6 +245,7 @@ export const CreatePermitForm: React.FC = () => {
         if (data.plants) setPlants(data.plants);
         if (data.areas) setAreas(data.areas);
         if (data.equipment) setEquipmentList(data.equipment);
+        if (data.permitTypes) setDbPermitTypes(data.permitTypes);
 
         if (data.plants && data.plants.length > 0) {
           setPlantId(data.plants[0].id);
@@ -295,116 +396,84 @@ export const CreatePermitForm: React.FC = () => {
     }
   };
 
-  const permitTypes = [
-<<<<<<< HEAD
-    {
-      id: 'HOT_WORK',
-      label: 'Hot Work',
-      desc: 'Welding, torch cutting, sparks & open flames',
-      icon: Flame,
-=======
-    { 
-      id: 'HOT_WORK', 
-      label: 'Hot Work', 
-      desc: 'Welding, torch cutting, sparks & open flames', 
-      icon: Flame, 
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
-      accentColor: 'orange',
-      bgSelected: 'bg-orange-50/90 border-orange-500 text-orange-950 ring-2 ring-orange-500/20',
-      badgeColor: 'bg-orange-600 text-white'
-    },
-<<<<<<< HEAD
-    {
-      id: 'CONFINED_SPACE',
-      label: 'Confined Space',
-      desc: 'Tanks, boilers, pits & low-oxygen vessels',
-      icon: Box,
-=======
-    { 
-      id: 'CONFINED_SPACE', 
-      label: 'Confined Space', 
-      desc: 'Tanks, boilers, pits & low-oxygen vessels', 
-      icon: Box, 
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
-      accentColor: 'purple',
-      bgSelected: 'bg-purple-50/90 border-purple-500 text-purple-950 ring-2 ring-purple-500/20',
-      badgeColor: 'bg-purple-600 text-white'
-    },
-<<<<<<< HEAD
-    {
-      id: 'WORKING_AT_HEIGHT',
-      label: 'Height Work',
-      desc: 'Work > 2m, scaffolding, ladders & boom lifts',
-      icon: ArrowUpRight,
-=======
-    { 
-      id: 'WORKING_AT_HEIGHT', 
-      label: 'Height Work', 
-      desc: 'Work > 2m, scaffolding, ladders & boom lifts', 
-      icon: ArrowUpRight, 
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
-      accentColor: 'sky',
-      bgSelected: 'bg-sky-50/90 border-sky-500 text-sky-950 ring-2 ring-sky-500/20',
-      badgeColor: 'bg-sky-600 text-white'
-    },
-<<<<<<< HEAD
-    {
-      id: 'ELECTRICAL_LOTO',
-      label: 'Electrical LOTO',
-      desc: 'Isolation, padlocks, 415V/11kV de-energization',
-      icon: Zap,
-=======
-    { 
-      id: 'ELECTRICAL_LOTO', 
-      label: 'Electrical LOTO', 
-      desc: 'Isolation, padlocks, 415V/11kV de-energization', 
-      icon: Zap, 
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
-      accentColor: 'amber',
-      bgSelected: 'bg-amber-50/90 border-amber-500 text-amber-950 ring-2 ring-amber-500/20',
-      badgeColor: 'bg-amber-600 text-slate-950'
-    },
-<<<<<<< HEAD
-    {
-      id: 'CHEMICAL_HANDLING',
-      label: 'Chemical Handling',
-      desc: 'Acid, caustic, toxic, corrosive chemicals',
-      icon: FlaskConical,
-=======
-    { 
-      id: 'CHEMICAL_HANDLING', 
-      label: 'Chemical Handling', 
-      desc: 'Acid, caustic, toxic, corrosive chemicals', 
-      icon: FlaskConical, 
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
-      accentColor: 'emerald',
-      bgSelected: 'bg-emerald-50/90 border-emerald-500 text-emerald-950 ring-2 ring-emerald-500/20',
-      badgeColor: 'bg-emerald-600 text-white'
-    },
-<<<<<<< HEAD
-    {
-      id: 'COLD_WORK',
-      label: 'Cold Work',
-      desc: 'General maintenance without spark or heat',
-      icon: Snowflake,
-=======
-    { 
-      id: 'COLD_WORK', 
-      label: 'Cold Work', 
-      desc: 'General maintenance without spark or heat', 
-      icon: Snowflake, 
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
-      accentColor: 'cyan',
-      bgSelected: 'bg-cyan-50/90 border-cyan-500 text-cyan-950 ring-2 ring-cyan-500/20',
-      badgeColor: 'bg-cyan-600 text-white'
-    },
-  ];
+  const getTypeStyling = (code: string) => {
+    switch (code) {
+      case 'HOT_WORK':
+        return {
+          icon: Flame,
+          desc: 'Welding, torch cutting, sparks & open flames',
+          bgSelected: 'bg-orange-50/90 border-orange-500 text-orange-950 ring-2 ring-orange-500/20',
+          badgeColor: 'bg-orange-600 text-white',
+        };
+      case 'CONFINED_SPACE':
+        return {
+          icon: Box,
+          desc: 'Tanks, boilers, pits & low-oxygen vessels',
+          bgSelected: 'bg-purple-50/90 border-purple-500 text-purple-950 ring-2 ring-purple-500/20',
+          badgeColor: 'bg-purple-600 text-white',
+        };
+      case 'WORK_AT_HEIGHT':
+      case 'WORKING_AT_HEIGHT':
+        return {
+          icon: ArrowUpRight,
+          desc: 'Work > 1.8m, scaffolding, ladders & MEWPs',
+          bgSelected: 'bg-sky-50/90 border-sky-500 text-sky-950 ring-2 ring-sky-500/20',
+          badgeColor: 'bg-sky-600 text-white',
+        };
+      case 'ELECTRICAL_WORK':
+      case 'ELECTRICAL_LOTO':
+        return {
+          icon: Zap,
+          desc: 'Isolation, padlocks, 415V/11kV de-energization',
+          bgSelected: 'bg-amber-50/90 border-amber-500 text-amber-950 ring-2 ring-amber-500/20',
+          badgeColor: 'bg-amber-600 text-slate-950',
+        };
+      case 'EXCAVATION':
+        return {
+          icon: HardHat,
+          desc: 'Trenching, earthworks, shoring & underground clearance',
+          bgSelected: 'bg-teal-50/90 border-teal-500 text-teal-950 ring-2 ring-teal-500/20',
+          badgeColor: 'bg-teal-600 text-white',
+        };
+      case 'GENERAL_WORK':
+      default:
+        return {
+          icon: FileCheck2,
+          desc: 'Standard maintenance, inspections & non-hazardous servicing',
+          bgSelected: 'bg-slate-100 border-slate-600 text-slate-900 ring-2 ring-slate-400/20',
+          badgeColor: 'bg-slate-700 text-white',
+        };
+    }
+  };
+
+  const permitTypes = dbPermitTypes.length > 0
+    ? dbPermitTypes.map(pt => {
+        const styling = getTypeStyling(pt.code);
+        return {
+          id: pt.code,
+          label: pt.name,
+          desc: pt.description || styling.desc,
+          icon: styling.icon,
+          bgSelected: styling.bgSelected,
+          badgeColor: styling.badgeColor,
+        };
+      })
+    : [
+        { id: 'HOT_WORK', label: 'Hot Work', desc: 'Welding, torch cutting, sparks & open flames', icon: Flame, bgSelected: 'bg-orange-50/90 border-orange-500 text-orange-950 ring-2 ring-orange-500/20', badgeColor: 'bg-orange-600 text-white' },
+        { id: 'CONFINED_SPACE', label: 'Confined Space', desc: 'Tanks, boilers, pits & low-oxygen vessels', icon: Box, bgSelected: 'bg-purple-50/90 border-purple-500 text-purple-950 ring-2 ring-purple-500/20', badgeColor: 'bg-purple-600 text-white' },
+        { id: 'WORK_AT_HEIGHT', label: 'Work at Height', desc: 'Work > 1.8m, scaffolding, ladders & MEWPs', icon: ArrowUpRight, bgSelected: 'bg-sky-50/90 border-sky-500 text-sky-950 ring-2 ring-sky-500/20', badgeColor: 'bg-sky-600 text-white' },
+        { id: 'ELECTRICAL_WORK', label: 'Electrical Work', desc: 'Isolation, padlocks, 415V/11kV de-energization', icon: Zap, bgSelected: 'bg-amber-50/90 border-amber-500 text-amber-950 ring-2 ring-amber-500/20', badgeColor: 'bg-amber-600 text-slate-950' },
+        { id: 'EXCAVATION', label: 'Excavation', desc: 'Trenching, earthworks, shoring & underground clearance', icon: HardHat, bgSelected: 'bg-teal-50/90 border-teal-500 text-teal-950 ring-2 ring-teal-500/20', badgeColor: 'bg-teal-600 text-white' },
+        { id: 'GENERAL_WORK', label: 'General Work', desc: 'Standard maintenance, inspections & non-hazardous servicing', icon: FileCheck2, bgSelected: 'bg-slate-100 border-slate-600 text-slate-900 ring-2 ring-slate-400/20', badgeColor: 'bg-slate-700 text-white' },
+      ];
 
   const currentTypeMeta = permitTypes.find(p => p.id === type) || permitTypes[0];
   const CurrentTypeIcon = currentTypeMeta.icon;
 
-  const selectedPlantName = plants.find(p => p.id === plantId)?.name || 'Plant';
-  const selectedAreaName = areas.find(a => a.id === areaId)?.name || 'Area';
+  const selectedPlant = plants.find(p => p.id === plantId);
+  const selectedArea = filteredAreas.find(a => a.id === areaId);
+  const selectedPlantName = selectedPlant?.name || 'Plant';
+  const selectedAreaName = selectedArea?.name || 'Area';
   const selectedEquip = equipmentList.find(e => e.id === equipmentId);
 
   // Compute completeness score for right-hand preview
@@ -418,77 +487,79 @@ export const CreatePermitForm: React.FC = () => {
 
   return (
     <div className="w-full space-y-6">
-      {/* Top Header & Breadcrumb */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 mb-2 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Dashboard</span>
-          </Link>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-              Create Permit to Work (PTW)
-            </h1>
-            <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 text-white">
-              Step {currentStep} of 4
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Follow the standardized industrial safety workflow to request high-hazard maintenance authorization.
-          </p>
+      {/* Page Banner Header */}
+      <div className="relative bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        {/* Subtle industrial construction silhouette in background */}
+        <div className="absolute right-0 top-0 bottom-0 w-80 opacity-10 pointer-events-none select-none overflow-hidden hidden md:block">
+          <svg viewBox="0 0 300 120" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full object-cover text-slate-900">
+            <path d="M20 110 L60 20 L100 110 Z" stroke="currentColor" strokeWidth="2" />
+            <path d="M60 20 L240 20 L280 40" stroke="currentColor" strokeWidth="2" />
+            <line x1="160" y1="20" x2="160" y2="80" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
+          </svg>
         </div>
 
-        {/* Linear Stepper */}
-        <div className="flex items-center gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs self-start sm:self-auto">
-          {[
-            { step: 1, label: 'Core Scope' },
-            { step: 2, label: 'Hazards & PPE' },
-            { step: 3, label: 'Safety Specs' },
-            { step: 4, label: 'Verification' },
-          ].map((s) => (
-            <button
-              key={s.step}
-              type="button"
-              onClick={() => setCurrentStep(s.step)}
-<<<<<<< HEAD
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${currentStep === s.step
-                ? 'bg-slate-900 text-white shadow-xs'
-                : currentStep > s.step
-                  ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
-                  : 'text-slate-400 hover:text-slate-700'
-                }`}
-            >
-              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${currentStep === s.step
-                ? 'bg-amber-400 text-slate-950'
-                : currentStep > s.step
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-200 text-slate-600'
-                }`}>
-=======
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                currentStep === s.step
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : currentStep > s.step
-                  ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
-                  : 'text-slate-400 hover:text-slate-700'
-              }`}
-            >
-              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black ${
-                currentStep === s.step
-                  ? 'bg-amber-400 text-slate-950'
-                  : currentStep > s.step
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-slate-200 text-slate-600'
-              }`}>
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
-                {currentStep > s.step ? <Check className="w-3 h-3 stroke-[3]" /> : s.step}
+        {/* Left: Blue square icon + Title & Subtitle */}
+        <div className="flex items-center gap-3 relative z-10">
+          <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+            <ShieldAlert className="w-5 h-5 stroke-[2.2]" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+                Create Permit to Work (PTW)
+              </h1>
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 text-white">
+                Step {currentStep} of 4
               </span>
-              <span className="hidden md:inline">{s.label}</span>
-            </button>
-          ))}
+            </div>
+            <p className="text-xs text-slate-500 font-normal mt-0.5">
+              Follow the standardized industrial safety workflow to request high-hazard maintenance authorization.
+            </p>
+          </div>
+        </div>
+
+        {/* Right: Linear Stepper + Back Link */}
+        <div className="flex items-center gap-2.5 relative z-10 self-start lg:self-auto flex-wrap">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-200 shadow-2xs transition-all hover:scale-[1.02] cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Dashboard</span>
+          </Link>
+
+          <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/60 shadow-2xs">
+            {[
+              { step: 1, label: 'Core Scope' },
+              { step: 2, label: 'Hazards & PPE' },
+              { step: 3, label: 'Safety Specs' },
+              { step: 4, label: 'Verification' },
+            ].map((s) => (
+              <button
+                key={s.step}
+                type="button"
+                onClick={() => setCurrentStep(s.step)}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  currentStep === s.step
+                    ? 'bg-white text-slate-900 shadow-xs font-bold border border-slate-200/80'
+                    : currentStep > s.step
+                    ? 'text-emerald-700 hover:bg-emerald-50'
+                    : 'text-slate-400 hover:text-slate-700'
+                }`}
+              >
+                <span className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold tabular-nums ${
+                  currentStep === s.step
+                    ? 'bg-amber-400 text-slate-950'
+                    : currentStep > s.step
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-slate-200 text-slate-600'
+                }`}>
+                  {currentStep > s.step ? <Check className="w-2.5 h-2.5 stroke-[3]" /> : s.step}
+                </span>
+                <span className="hidden sm:inline text-[11px]">{s.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -510,7 +581,7 @@ export const CreatePermitForm: React.FC = () => {
             <div className="space-y-6 animate-in fade-in duration-150">
               {/* Safety Type Card Selection */}
               <div>
-                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2.5">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
                   1. Select Industrial Safety Type
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -523,16 +594,6 @@ export const CreatePermitForm: React.FC = () => {
                         onClick={() => setType(pt.id)}
                         role="button"
                         tabIndex={0}
-<<<<<<< HEAD
-                        className={`cursor-pointer p-4 rounded-2xl border-2 transition-all select-none relative group ${isSelected
-                          ? pt.bgSelected + ' shadow-md scale-[1.01]'
-                          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 text-slate-700'
-                          }`}
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <div className={`p-2 rounded-xl ${isSelected ? pt.badgeColor : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
-                            }`}>
-=======
                         className={`cursor-pointer p-4 rounded-2xl border-2 transition-all select-none relative group ${
                           isSelected
                             ? pt.bgSelected + ' shadow-md scale-[1.01]'
@@ -543,14 +604,13 @@ export const CreatePermitForm: React.FC = () => {
                           <div className={`p-2 rounded-xl ${
                             isSelected ? pt.badgeColor : 'bg-slate-100 text-slate-700 group-hover:bg-slate-200'
                           }`}>
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
                             <Icon className="w-4 h-4" />
                           </div>
                           {isSelected && (
                             <span className="w-2 h-2 rounded-full bg-current animate-ping" />
                           )}
                         </div>
-                        <h4 className="font-extrabold text-sm text-slate-900 leading-tight">
+                        <h4 className="font-bold text-sm text-slate-900 leading-tight">
                           {pt.label}
                         </h4>
                         <p className="text-[11px] text-slate-500 font-normal leading-snug mt-1">
@@ -606,92 +666,361 @@ export const CreatePermitForm: React.FC = () => {
               </div>
 
               {/* Cascading Plant -> Area -> Equipment Hierarchy */}
-              <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-4">
-                <div className="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-slate-600" />
-                  <span>Physical Plant Location Hierarchy</span>
+              <div ref={hierarchyRef} className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div className="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                      <Building2 className="w-3.5 h-3.5" />
+                    </div>
+                    <span>Physical Plant Location Hierarchy</span>
+                  </div>
+                  <span className="text-[11px] font-semibold text-slate-400">
+                    Cascading 3-Tier Asset Resolution
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">1. Plant Facility</label>
-                    <select
-                      value={plantId}
-                      onChange={(e) => setPlantId(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 shadow-2xs"
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 relative">
+                  {/* 1. Plant Facility Custom Dropdown */}
+                  <div className="relative">
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                      <span>1. Plant Facility</span>
+                      <span className="text-[10px] font-mono text-slate-400">L1 Plant</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setOpenDropdown(openDropdown === 'plant' ? null : 'plant')}
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border bg-white text-left transition-all shadow-2xs cursor-pointer ${
+                        openDropdown === 'plant'
+                          ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-sm'
+                          : 'border-slate-200/90 hover:border-slate-300'
+                      }`}
                     >
-                      {plants.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
+                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                        <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                          <Factory className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 truncate" title={selectedPlant?.name}>
+                            {selectedPlant?.name || 'Select Plant Facility'}
+                          </div>
+                          <div className="text-[10px] text-slate-400 font-medium truncate">
+                            {selectedPlant?.code ? `Facility Code: ${selectedPlant.code}` : 'Industrial Facility'}
+                          </div>
+                        </div>
+                      </div>
+                      <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${openDropdown === 'plant' ? 'rotate-180 text-blue-600' : ''}`} />
+                    </button>
+
+                    {openDropdown === 'plant' && (
+                      <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white rounded-xl border border-slate-200 shadow-xl p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100 max-h-64 overflow-y-auto">
+                        <div className="px-2.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                          Select Plant Facility ({plants.length})
+                        </div>
+                        {plants.map((p) => {
+                          const isSelected = p.id === plantId;
+                          return (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => {
+                                setPlantId(p.id);
+                                setOpenDropdown(null);
+                              }}
+                              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left text-xs transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-blue-50 text-blue-900 font-bold border border-blue-200/60'
+                                  : 'hover:bg-slate-50 text-slate-700'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <Factory className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-blue-600' : 'text-slate-400'}`} />
+                                <div className="min-w-0">
+                                  <div className="truncate font-semibold text-slate-900">{p.name}</div>
+                                  <div className="text-[10px] text-slate-400 font-mono font-normal">
+                                    {p.code || 'PLANT'} {p.location ? `• ${p.location}` : ''}
+                                  </div>
+                                </div>
+                              </div>
+                              {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0 ml-2" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">2. Plant Area</label>
-                    <select
-                      value={areaId}
-                      onChange={(e) => setAreaId(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 shadow-2xs"
+                  {/* 2. Plant Area Custom Dropdown */}
+                  <div className="relative">
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                      <span>2. Plant Area</span>
+                      <span className="text-[10px] font-mono text-slate-400">L2 Area</span>
+                    </label>
+                    <button
+                      type="button"
+                      disabled={filteredAreas.length === 0}
+                      onClick={() => setOpenDropdown(openDropdown === 'area' ? null : 'area')}
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border bg-white text-left transition-all shadow-2xs cursor-pointer disabled:bg-slate-50 disabled:cursor-not-allowed ${
+                        openDropdown === 'area'
+                          ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-sm'
+                          : 'border-slate-200/90 hover:border-slate-300'
+                      }`}
                     >
-                      {filteredAreas.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.name}
-                        </option>
-                      ))}
-                    </select>
+                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                        <div className="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                          <MapPin className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 truncate" title={selectedArea?.name}>
+                            {selectedArea?.name || 'Select Plant Area'}
+                          </div>
+                          <div className="text-[10px] text-slate-400 font-medium truncate">
+                            {filteredAreas.length} zone{filteredAreas.length === 1 ? '' : 's'} available
+                          </div>
+                        </div>
+                      </div>
+                      <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${openDropdown === 'area' ? 'rotate-180 text-blue-600' : ''}`} />
+                    </button>
+
+                    {openDropdown === 'area' && (
+                      <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white rounded-xl border border-slate-200 shadow-xl p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100 max-h-64 overflow-y-auto">
+                        <div className="px-2.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                          Select Plant Area ({filteredAreas.length})
+                        </div>
+                        {filteredAreas.map((a) => {
+                          const isSelected = a.id === areaId;
+                          return (
+                            <button
+                              key={a.id}
+                              type="button"
+                              onClick={() => {
+                                setAreaId(a.id);
+                                setOpenDropdown(null);
+                              }}
+                              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left text-xs transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-blue-50 text-blue-900 font-bold border border-blue-200/60'
+                                  : 'hover:bg-slate-50 text-slate-700'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <MapPin className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-indigo-600' : 'text-slate-400'}`} />
+                                <div className="min-w-0">
+                                  <div className="truncate font-semibold text-slate-900">{a.name}</div>
+                                  <div className="text-[10px] text-slate-400 font-normal">
+                                    {a.code ? `Code: ${a.code}` : ''} {a.type ? `• ${a.type}` : ''}
+                                  </div>
+                                </div>
+                              </div>
+                              {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0 ml-2" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">3. Target Equipment</label>
-                    <select
-                      value={equipmentId}
-                      onChange={(e) => setEquipmentId(e.target.value)}
-                      className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 shadow-2xs"
+                  {/* 3. Target Equipment Custom Dropdown */}
+                  <div className="relative">
+                    <label className="block text-xs font-bold text-slate-700 mb-1.5 flex items-center justify-between">
+                      <span>3. Target Equipment</span>
+                      <span className="text-[10px] font-mono text-slate-400">L3 Machine</span>
+                    </label>
+                    <button
+                      type="button"
+                      disabled={filteredEquipment.length === 0}
+                      onClick={() => setOpenDropdown(openDropdown === 'equipment' ? null : 'equipment')}
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border bg-white text-left transition-all shadow-2xs cursor-pointer disabled:bg-slate-50 disabled:cursor-not-allowed ${
+                        openDropdown === 'equipment'
+                          ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-sm'
+                          : 'border-slate-200/90 hover:border-slate-300'
+                      }`}
                     >
-                      {filteredEquipment.map((eq) => (
-                        <option key={eq.id} value={eq.id}>
-                          {eq.name} ({eq.tag})
-                        </option>
-                      ))}
-                    </select>
+                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                        <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                          <Wrench className="w-3.5 h-3.5" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold text-slate-900 truncate" title={selectedEquip?.name}>
+                            {selectedEquip?.name || 'Select Target Equipment'}
+                          </div>
+                          <div className="text-[10px] text-slate-500 font-medium truncate flex items-center gap-1.5 mt-0.5">
+                            <span className="font-mono font-bold text-slate-600">{selectedEquip?.tag || (selectedEquip as any)?.tagNumber || 'EQ-CORE'}</span>
+                            {selectedEquip?.criticality && (
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200">
+                                {selectedEquip.criticality}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <ChevronDown className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${openDropdown === 'equipment' ? 'rotate-180 text-blue-600' : ''}`} />
+                    </button>
+
+                    {openDropdown === 'equipment' && (
+                      <div className="absolute left-0 right-0 top-full mt-1.5 z-50 bg-white rounded-xl border border-slate-200 shadow-xl p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100 max-h-64 overflow-y-auto">
+                        <div className="px-2.5 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                          Select Target Equipment ({filteredEquipment.length})
+                        </div>
+                        {filteredEquipment.map((eq) => {
+                          const isSelected = eq.id === equipmentId;
+                          const tag = eq.tag || (eq as any).tagNumber || 'EQ-CORE';
+                          return (
+                            <button
+                              key={eq.id}
+                              type="button"
+                              onClick={() => {
+                                setEquipmentId(eq.id);
+                                setOpenDropdown(null);
+                              }}
+                              className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-left text-xs transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-blue-50 text-blue-900 font-bold border border-blue-200/60'
+                                  : 'hover:bg-slate-50 text-slate-700'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <Wrench className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-purple-600' : 'text-slate-400'}`} />
+                                <div className="min-w-0">
+                                  <div className="truncate font-semibold text-slate-900">{eq.name}</div>
+                                  <div className="text-[10px] text-slate-500 font-mono flex items-center gap-1.5 mt-0.5">
+                                    <span className="font-semibold text-slate-600">{tag}</span>
+                                    {eq.criticality && (
+                                      <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-slate-100 text-slate-600">
+                                        {eq.criticality}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                              {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0 ml-2" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
 
-              {/* Planned Times */}
-              <div className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/90 space-y-3">
-                <div className="text-xs font-extrabold text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-slate-600" />
-                  <span>Planned Work Validity Window</span>
+              {/* Planned Work Validity Window */}
+              <div className="p-5 rounded-2xl bg-white border border-slate-200/90 shadow-2xs space-y-4">
+                {/* Header with Title and Live Duration Pill */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2 text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+                    <div className="w-6 h-6 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                      <Calendar className="w-3.5 h-3.5" />
+                    </div>
+                    <span>Planned Work Validity Window</span>
+                  </div>
+
+                  {/* Live duration calculation pill */}
+                  {validityDetails && (
+                    <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs border ${validityDetails.statusColor}`}>
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${validityDetails.statusDot}`} />
+                      <span>{validityDetails.statusLabel}</span>
+                    </div>
+                  )}
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">
-                      Planned Start Time
-                    </label>
+                {/* Quick Shift Presets Bar */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
+                    <Timer className="w-3.5 h-3.5 text-slate-400" />
+                    <span>Quick Shift Presets:</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => applyShiftPreset(4)}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 border border-slate-200/80 transition-colors cursor-pointer"
+                    title="Set end time to +4 hours after start time"
+                  >
+                    +4h Half Shift
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyShiftPreset(8)}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 border border-slate-200/80 transition-colors cursor-pointer"
+                    title="Set end time to +8 hours (standard OSHA work shift)"
+                  >
+                    +8h Standard Shift
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyShiftPreset(12)}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 border border-slate-200/80 transition-colors cursor-pointer"
+                    title="Set end time to +12 hours turnaround"
+                  >
+                    +12h Turnaround
+                  </button>
+                  <button
+                    type="button"
+                    onClick={setNowPlusFour}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition-colors cursor-pointer ml-auto"
+                    title="Reset start to now, end to +4h"
+                  >
+                    ⚡ Reset to Now (+4h)
+                  </button>
+                </div>
+
+                {/* Date Inputs Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Start Date Card */}
+                  <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-slate-300 transition-colors focus-within:bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-blue-600" />
+                        <span>Planned Start Time</span>
+                      </label>
+                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Start Shift</span>
+                    </div>
                     <input
                       type="datetime-local"
                       value={plannedStartTime}
                       onChange={(e) => setPlannedStartTime(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono font-semibold text-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold tabular-nums text-slate-900 focus:outline-none cursor-pointer"
                     />
+                    <div className="text-[11px] text-slate-500 font-medium mt-1.5 flex items-center gap-1 truncate">
+                      <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                      <span className="truncate">{formatHumanDate(plannedStartTime) || 'Choose start date & time'}</span>
+                    </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">
-                      Planned End Time
-                    </label>
+                  {/* End Date Card */}
+                  <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white hover:border-slate-300 transition-colors focus-within:bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-indigo-600" />
+                        <span>Planned End Time</span>
+                      </label>
+                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Permit Expiry</span>
+                    </div>
                     <input
                       type="datetime-local"
                       value={plannedEndTime}
                       onChange={(e) => setPlannedEndTime(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono font-semibold text-slate-800"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold tabular-nums text-slate-900 focus:outline-none cursor-pointer"
                     />
+                    <div className="text-[11px] text-slate-500 font-medium mt-1.5 flex items-center gap-1 truncate">
+                      <Calendar className="w-3 h-3 text-slate-400 shrink-0" />
+                      <span className="truncate">{formatHumanDate(plannedEndTime) || 'Choose expiry date & time'}</span>
+                    </div>
                   </div>
                 </div>
+
+                {/* Active Validity Timeline Summary */}
+                {validityDetails && (
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between text-xs text-slate-600 gap-2 flex-wrap">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-slate-700">Operational Window:</span>
+                      <span className="font-medium text-slate-900">{formatHumanDate(plannedStartTime)}</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="font-medium text-slate-900">{formatHumanDate(plannedEndTime)}</span>
+                    </div>
+                    <div className="font-bold text-slate-900 tabular-nums">
+                      Total Shift Duration: <span className="text-blue-600">{validityDetails.hours} hrs</span>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -730,18 +1059,11 @@ export const CreatePermitForm: React.FC = () => {
                         key={hazard}
                         type="button"
                         onClick={() => toggleHazard(hazard)}
-<<<<<<< HEAD
-                        className={`text-left flex items-center justify-between p-3 rounded-xl border-2 text-xs font-bold transition-all ${isChecked
-                          ? 'bg-amber-500/10 border-amber-500 text-amber-950 shadow-2xs'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                          }`}
-=======
                         className={`text-left flex items-center justify-between p-3 rounded-xl border-2 text-xs font-bold transition-all ${
                           isChecked
                             ? 'bg-amber-500/10 border-amber-500 text-amber-950 shadow-2xs'
                             : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                         }`}
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
                       >
                         <span>{hazard}</span>
                         {isChecked ? (
@@ -786,18 +1108,11 @@ export const CreatePermitForm: React.FC = () => {
                         key={item}
                         type="button"
                         onClick={() => togglePpe(item)}
-<<<<<<< HEAD
-                        className={`text-left flex items-center justify-between p-3 rounded-xl border-2 text-xs font-bold transition-all ${isChecked
-                          ? 'bg-emerald-500/10 border-emerald-500 text-emerald-950 shadow-2xs'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                          }`}
-=======
                         className={`text-left flex items-center justify-between p-3 rounded-xl border-2 text-xs font-bold transition-all ${
                           isChecked
                             ? 'bg-emerald-500/10 border-emerald-500 text-emerald-950 shadow-2xs'
                             : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                         }`}
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
                       >
                         <span>{item}</span>
                         {isChecked ? (
@@ -825,14 +1140,9 @@ export const CreatePermitForm: React.FC = () => {
                       tabIndex={0}
                       className="flex items-center gap-3 p-3 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800 cursor-pointer select-none hover:bg-amber-50/50 transition-colors"
                     >
-<<<<<<< HEAD
-                      <div className={`w-4 h-4 rounded flex items-center justify-center ${p.checked ? 'bg-amber-500 text-slate-950' : 'border border-slate-300'
-                        }`}>
-=======
                       <div className={`w-4 h-4 rounded flex items-center justify-center ${
                         p.checked ? 'bg-amber-500 text-slate-950' : 'border border-slate-300'
                       }`}>
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
                         {p.checked && <Check className="w-3 h-3 stroke-[3]" />}
                       </div>
                       <span>{p.item}</span>
@@ -1000,11 +1310,7 @@ export const CreatePermitForm: React.FC = () => {
 
               {/* Progress bar */}
               <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
-<<<<<<< HEAD
-                <div
-=======
                 <div 
->>>>>>> 383b52d1b65dd31ea75017683f75266667281945
                   className="bg-amber-500 h-full rounded-full transition-all duration-300"
                   style={{ width: `${completeness}%` }}
                 />

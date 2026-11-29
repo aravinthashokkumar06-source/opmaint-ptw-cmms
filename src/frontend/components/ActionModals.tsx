@@ -353,8 +353,9 @@ export const QrCodeModal: React.FC<QrModalProps> = ({
         setLoading(true);
         const res = await fetch(`/api/permits/${permitId}/qrcode`);
         const data = await res.json();
-        if (data.qrCode) {
-          setQrCodeUrl(data.qrCode);
+        const qr = data.qrCode || data.qrDataUrl;
+        if (qr) {
+          setQrCodeUrl(qr);
         }
       } catch (err) {
         console.error('Failed to load QR code', err);
@@ -370,12 +371,9 @@ export const QrCodeModal: React.FC<QrModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in">
       <div className="w-full max-w-sm bg-white rounded-3xl border border-slate-200 shadow-2xl overflow-hidden p-6 text-center space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-slate-900 font-extrabold text-sm">
-            <QrCode className="w-5 h-5 text-amber-500" />
-            <span>Field Walk-around Verification</span>
-          </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+          <img src="/logo.png" alt="Opmaint CMMS" className="h-6 object-contain" />
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 cursor-pointer">
             <X className="w-5 h-5" />
           </button>
         </div>

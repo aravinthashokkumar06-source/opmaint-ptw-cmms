@@ -69,17 +69,17 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ plannedEnd, stat
   }, [plannedEnd]);
 
   if (!plannedEnd) {
-    return <span className="text-xs text-slate-400 font-mono">--</span>;
+    return <span className="text-xs text-slate-400 tabular-nums">--</span>;
   }
 
   const dateObj = new Date(plannedEnd);
   if (isNaN(dateObj.getTime())) {
-    return <span className="text-xs text-slate-400 font-mono">--</span>;
+    return <span className="text-xs text-slate-400 tabular-nums">--</span>;
   }
 
   if (status !== 'ACTIVE') {
     return (
-      <span className="text-xs text-slate-600 font-medium font-mono">
+      <span className="text-xs text-slate-600 font-medium tabular-nums">
         {dateObj.toLocaleDateString([], { month: 'short', day: 'numeric' })}{' '}
         {dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
       </span>
@@ -88,7 +88,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ plannedEnd, stat
 
   if (timeLeft.isExpired) {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800 border border-red-300">
+      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-red-50 text-red-800 border border-red-200">
         <AlertCircle className="w-3.5 h-3.5 text-red-600" />
         EXPIRED
       </span>
@@ -97,7 +97,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ plannedEnd, stat
 
   if (timeLeft.isUnderThirtyMins) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-red-50 text-red-700 border border-red-300 shadow-sm animate-pulse">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs tabular-nums font-semibold bg-red-50 text-red-700 border border-red-300 shadow-2xs animate-pulse">
         <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
         {String(timeLeft.hours).padStart(2, '0')}:{String(timeLeft.minutes).padStart(2, '0')}:
         {String(timeLeft.seconds).padStart(2, '0')}
@@ -107,7 +107,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ plannedEnd, stat
 
   if (timeLeft.isUnderTwoHours) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-sm">
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs tabular-nums font-semibold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs">
         <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
         {String(timeLeft.hours).padStart(2, '0')}:{String(timeLeft.minutes).padStart(2, '0')}:
         {String(timeLeft.seconds).padStart(2, '0')}
@@ -116,7 +116,7 @@ export const CountdownTimer: React.FC<CountdownTimerProps> = ({ plannedEnd, stat
   }
 
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs tabular-nums font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
       <Clock className="w-3.5 h-3.5 text-emerald-600" />
       {String(timeLeft.hours).padStart(2, '0')}:{String(timeLeft.minutes).padStart(2, '0')}:
       {String(timeLeft.seconds).padStart(2, '0')}

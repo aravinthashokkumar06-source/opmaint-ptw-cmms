@@ -16,7 +16,7 @@ export class MetadataController {
     try {
       const currentUser = await getCurrentUser(req);
 
-      const [plants, areas, equipment] = await Promise.all([
+      const [plants, areas, equipment, permitTypes] = await Promise.all([
         prisma.plant.findMany({
           include: {
             areas: {
@@ -39,6 +39,9 @@ export class MetadataController {
             area: { include: { plant: true } },
           },
         }),
+        prisma.permitType.findMany({
+          orderBy: { sortOrder: "asc" },
+        }),
       ]);
 
       return NextResponse.json({
@@ -46,6 +49,7 @@ export class MetadataController {
         plants,
         areas,
         equipment,
+        permitTypes,
       });
     } catch (error: any) {
       console.error("MetadataController.getMetadata error:", error);

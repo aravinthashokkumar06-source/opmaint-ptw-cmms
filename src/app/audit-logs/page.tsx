@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { TopHeader } from '@/frontend/components/TopHeader';
 import { 
-  History, 
+  ClipboardCheck, 
   Search, 
   Download, 
   CheckCircle2, 
@@ -15,7 +15,8 @@ import {
   Filter,
   Lock,
   Calendar,
-  UserCheck
+  UserCheck,
+  History
 } from 'lucide-react';
 
 interface AuditLogEntry {
@@ -122,86 +123,100 @@ export default function AuditLogsPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col min-w-0 bg-slate-50/70">
+    <div className="flex-1 flex flex-col min-w-0 bg-[#f4f7fc]/80 min-h-screen">
       <TopHeader pageTitle="Statutory Compliance Audit Log" />
 
-      <main className="w-full max-w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Page Title & Export Action */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2 mb-0.5">
+      <main className="w-full max-w-full px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+        {/* Page Banner Header */}
+        <div className="relative bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-2xs overflow-hidden flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Subtle industrial construction silhouette in background */}
+          <div className="absolute right-0 top-0 bottom-0 w-80 opacity-10 pointer-events-none select-none overflow-hidden hidden md:block">
+            <svg viewBox="0 0 300 120" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full object-cover text-slate-900">
+              <path d="M20 110 L60 20 L100 110 Z" stroke="currentColor" strokeWidth="2" />
+              <path d="M60 20 L240 20 L280 40" stroke="currentColor" strokeWidth="2" />
+              <line x1="160" y1="20" x2="160" y2="80" stroke="currentColor" strokeWidth="2" strokeDasharray="3 3" />
+            </svg>
+          </div>
+
+          <div className="flex items-center gap-3 relative z-10">
+            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+              <ClipboardCheck className="w-5 h-5 stroke-[2.2]" />
+            </div>
+            <div>
               <h1 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
                 Statutory Compliance Audit Log
               </h1>
-              <span className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-600 text-white shadow-2xs flex items-center gap-1">
-                <ShieldCheck className="w-3 h-3" />
-                Immutable Trail
-              </span>
+              <p className="text-xs text-slate-500 font-normal mt-0.5">
+                Legally mandated chronological log of all state transitions, electronic signatures, suspensions, and extensions.
+              </p>
             </div>
-            <p className="text-xs text-slate-500 font-normal">
-              Legally mandated chronological log of all state transitions, electronic signatures, suspensions, and extensions.
-            </p>
           </div>
 
-          <button
-            onClick={handleExportCsv}
-            disabled={filteredLogs.length === 0}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition-all disabled:opacity-50"
-          >
-            <Download className="w-4 h-4 text-amber-400" />
-            <span>Export CSV Audit Report</span>
-          </button>
-        </div>
-
-        {/* Audit Metrics */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total Events</span>
-              <div className="p-1.5 rounded-lg bg-blue-50 text-blue-700">
-                <History className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">{logs.length} Events</div>
-            <span className="text-[11px] text-slate-400 font-medium mt-0.5 block">Chronologically sequenced</span>
-          </div>
-
-          <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Cryptographic Hash</span>
-              <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700">
-                <Lock className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-lg sm:text-xl font-bold text-emerald-700 tracking-tight">SHA-256 Ledger</div>
-            <span className="text-[11px] text-slate-400 font-medium mt-0.5 block">Immutable database trail</span>
-          </div>
-
-          <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Digital Signatures</span>
-              <div className="p-1.5 rounded-lg bg-purple-50 text-purple-700">
-                <UserCheck className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">100% Signed</div>
-            <span className="text-[11px] text-slate-400 font-medium mt-0.5 block">Area & Safety Sign-offs</span>
-          </div>
-
-          <div className="p-3.5 sm:p-4 rounded-xl bg-white border border-slate-200/90 shadow-2xs">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Compliance</span>
-              <div className="p-1.5 rounded-lg bg-amber-50 text-amber-700">
-                <ShieldCheck className="w-3.5 h-3.5" />
-              </div>
-            </div>
-            <div className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">OSHA / ISO 45001</div>
-            <span className="text-[11px] text-slate-400 font-medium mt-0.5 block">Zero unauthorized overrides</span>
+          <div className="flex items-center gap-3 relative z-10 self-start sm:self-auto">
+            <button
+              onClick={handleExportCsv}
+              disabled={filteredLogs.length === 0}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shrink-0"
+            >
+              <Download className="w-4 h-4" />
+              <span>Export CSV Audit Report</span>
+            </button>
           </div>
         </div>
 
-        {/* Search & Action Filters */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs">
+        {/* 4 Audit Metrics */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white rounded-2xl p-4.5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                <History className="w-5 h-5 stroke-[2]" />
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-slate-900 tracking-tight tabular-nums">{logs.length} Events</div>
+                <div className="text-xs font-medium text-slate-500 mt-0.5">Chronologically Sequenced</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4.5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                <Lock className="w-5 h-5 stroke-[2]" />
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-slate-900 tracking-tight text-emerald-600">SHA-256 Ledger</div>
+                <div className="text-xs font-medium text-slate-500 mt-0.5">Immutable Audit Trail</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4.5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                <UserCheck className="w-5 h-5 stroke-[2]" />
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-slate-900 tracking-tight">100% Signed</div>
+                <div className="text-xs font-medium text-slate-500 mt-0.5">Area & Safety Sign-offs</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4.5 border border-slate-200/80 shadow-2xs flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                <ShieldCheck className="w-5 h-5 stroke-[2]" />
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-slate-900 tracking-tight">OSHA / ISO 45001</div>
+                <div className="text-xs font-medium text-slate-500 mt-0.5">Zero Overrides</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Search & Action Filter Bar */}
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl border border-slate-200/90 shadow-2xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1 min-w-[260px]">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
@@ -213,95 +228,83 @@ export default function AuditLogsPage() {
             />
           </div>
 
-          <div className="flex items-center gap-1.5 self-start sm:self-auto flex-wrap">
-            <span className="text-slate-400 font-medium mr-1 flex items-center gap-1">
-              <Filter className="w-3.5 h-3.5" />
-              Action:
-            </span>
-            {['ALL', 'APPROVED', 'REJECTED', 'SUSPENDED', 'EXTENDED'].map((act) => (
+          <div className="flex items-center gap-1.5 overflow-x-auto text-xs pb-1 sm:pb-0">
+            {['ALL', 'APPROVED', 'REJECTED', 'SUSPENDED', 'EXTENDED'].map((action) => (
               <button
-                key={act}
-                onClick={() => setFilterAction(act)}
-                className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all ${
-                  filterAction === act
-                    ? 'bg-slate-900 text-white shadow-2xs'
-                    : 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
+                key={action}
+                onClick={() => setFilterAction(action)}
+                className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap cursor-pointer ${
+                  filterAction === action
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
                 }`}
               >
-                {act === 'ALL' ? 'All Events' : act}
+                {action === 'ALL' ? 'All Events' : action}
               </button>
             ))}
           </div>
         </div>
 
-        {/* Audit Log Stream Cards */}
-        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden divide-y divide-slate-100">
+        {/* Audit Log Timeline Ledger */}
+        <div className="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
           {loading ? (
             <div className="p-16 text-center">
-              <div className="inline-block w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3" />
+              <div className="inline-block w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-3" />
               <p className="text-sm font-semibold text-slate-700">Loading statutory audit trail...</p>
-              <p className="text-xs text-slate-400 mt-0.5">Decrypting SHA-256 historical ledger</p>
             </div>
           ) : filteredLogs.length === 0 ? (
-            <div className="p-16 text-center text-slate-500">
-              <FileText className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-slate-900 mb-1">No Audit Records Found</h3>
-              <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                No events match your current filter query.
-              </p>
+            <div className="p-12 text-center text-slate-400 text-sm font-medium">
+              No audit log events match your filter criteria.
             </div>
           ) : (
-            filteredLogs.map((log) => {
-              const badge = getActionBadge(log.action);
-              const date = new Date(log.timestamp);
-
-              return (
-                <div
-                  key={log.id}
-                  className="p-4 sm:p-5 hover:bg-slate-50/70 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
-                >
-                  <div className="space-y-1.5 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono text-xs font-bold text-slate-900 px-2 py-0.5 bg-slate-100 rounded border border-slate-200">
-                        {log.permit.permitNumber}
-                      </span>
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${badge.style}`}>
-                        {badge.label}
-                      </span>
-                      {log.fromStatus && log.toStatus && (
-                        <span className="text-[11px] font-mono text-slate-500">
-                          {log.fromStatus} → <strong className="text-slate-900">{log.toStatus}</strong>
+            <div className="divide-y divide-slate-100">
+              {filteredLogs.map((log) => {
+                const actionBadge = getActionBadge(log.action);
+                return (
+                  <div key={log.id} className="p-4 sm:p-5 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="space-y-1.5 flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-extrabold text-xs text-slate-900 font-mono px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200">
+                          {log.permit.permitNumber}
                         </span>
+                        <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${actionBadge.style}`}>
+                          {actionBadge.label}
+                        </span>
+                        {log.fromStatus && log.toStatus && (
+                          <span className="text-[11px] text-slate-400 font-medium">
+                            {log.fromStatus} &rarr; <strong className="text-slate-800">{log.toStatus}</strong>
+                          </span>
+                        )}
+                      </div>
+
+                      {log.comment && (
+                        <p className="text-xs text-slate-700 italic bg-slate-50/80 p-2.5 rounded-xl border border-slate-200/60 max-w-2xl">
+                          &ldquo;{log.comment}&rdquo;
+                        </p>
                       )}
+
+                      <div className="text-[11px] text-slate-500 flex items-center gap-2">
+                        <span>Logged By: <strong className="text-slate-900">{log.performedBy.name}</strong> ({log.performedBy.role})</span>
+                        <span className="text-slate-300">&bull;</span>
+                        <span className="text-emerald-700 font-semibold flex items-center gap-1">
+                          <Lock className="w-3 h-3 text-emerald-600" />
+                          <span>SHA-256 Ledger Verified</span>
+                        </span>
+                      </div>
                     </div>
 
-                    {log.comment && (
-                      <p className="text-xs text-slate-800 italic bg-amber-50/50 px-3 py-1.5 rounded-lg border border-amber-200/60 max-w-2xl">
-                        &quot;{log.comment}&quot;
-                      </p>
-                    )}
-
-                    <div className="flex items-center gap-2 text-[11px] text-slate-500">
-                      <span>Logged By: <strong className="text-slate-800">{log.performedBy.name}</strong> ({log.performedBy.role.replace('_', ' ')})</span>
-                      <span className="text-slate-300">•</span>
-                      <span className="font-mono text-[10px] text-emerald-700 flex items-center gap-1 font-bold">
-                        <Lock className="w-3 h-3 text-emerald-600" />
-                        SHA-256 Ledger Verified
-                      </span>
+                    <div className="text-right text-xs text-slate-400 shrink-0 tabular-nums">
+                      <div className="font-semibold text-slate-700">
+                        {new Date(log.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {new Date(log.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                      </div>
                     </div>
                   </div>
-
-                  <div className="text-right shrink-0">
-                    <span className="font-mono text-xs font-bold text-slate-700 block">
-                      {date.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-400">
-                      {date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                    </span>
-                  </div>
-                </div>
-              );
-            })
+                );
+              })}
+            </div>
           )}
         </div>
       </main>
